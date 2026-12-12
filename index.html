@@ -616,21 +616,22 @@
   </section>
 
   <!-- 5. 倒數放空鐘 + 雨聲 -->
-  <section data-panel="rain" class="relax-panel hidden bg-white rounded-2xl p-5 border border-slate-200 text-center">
-    <div class="text-sm font-semibold mb-1">倒數放空鐘 ＋ 雨聲合成器</div>
-    <div id="rain-timer-display" class="text-4xl font-bold tracking-wider text-slate-800 my-3">05:00</div>
-    <div class="flex flex-wrap justify-center gap-2 mb-4">
-      <button type="button" onclick="RelaxGamesExtra.setTimer(180)" class="px-3 py-1.5 text-xs rounded-xl bg-slate-100">3 分鐘</button>
-      <button type="button" onclick="RelaxGamesExtra.setTimer(300)" class="px-3 py-1.5 text-xs rounded-xl bg-slate-100">5 分鐘</button>
-      <button type="button" onclick="RelaxGamesExtra.setTimer(600)" class="px-3 py-1.5 text-xs rounded-xl bg-slate-100">10 分鐘</button>
-      <button type="button" id="rain-toggle-btn" onclick="RelaxGamesExtra.toggleRainSession()" class="px-4 py-1.5 text-xs rounded-xl bg-emerald-600 text-white font-medium">開始雨聲放空</button>
-    </div>
-    <div class="max-w-xs mx-auto flex items-center gap-3 text-xs text-slate-500">
-      <span>音量</span>
-      <input type="range" min="0" max="1" step="0.05" value="0.35" oninput="RelaxGamesExtra.setRainVolume(this.value)" class="w-full">
-    </div>
-    <div id="rain-status-hint" class="text-xs text-slate-400 mt-3">點擊「開始雨聲放空」解鎖音效並啟動倒數</div>
-  </section>
+<section data-panel="rain" class="relax-panel hidden bg-white rounded-2xl p-5 border border-slate-200 text-center">
+  <div class="text-sm font-semibold mb-1">倒數放空鐘 ＋ 雨聲合成器</div>
+  <div id="rain-timer-display" class="text-4xl font-bold tracking-wider text-slate-800 my-3">05:00</div>
+  <div class="flex flex-wrap justify-center gap-2 mb-4">
+    <button type="button" data-rain-min="3" onclick="RelaxGamesExtra.setTimer(180)" class="rain-min-btn px-3 py-1.5 text-xs rounded-xl bg-slate-100 hover:bg-slate-200">3 分鐘</button>
+    <button type="button" data-rain-min="5" onclick="RelaxGamesExtra.setTimer(300)" class="rain-min-btn px-3 py-1.5 text-xs rounded-xl bg-emerald-100 text-emerald-800 font-semibold">5 分鐘</button>
+    <button type="button" data-rain-min="10" onclick="RelaxGamesExtra.setTimer(600)" class="rain-min-btn px-3 py-1.5 text-xs rounded-xl bg-slate-100 hover:bg-slate-200">10 分鐘</button>
+    <button type="button" id="rain-toggle-btn" onclick="RelaxGamesExtra.toggleRainSession()" class="px-4 py-1.5 text-xs rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium">開始雨聲放空</button>
+  </div>
+  <div class="max-w-xs mx-auto flex items-center gap-3 text-xs text-slate-500">
+    <span>音量</span>
+    <input type="range" min="0" max="1" step="0.05" value="0.35" oninput="RelaxGamesExtra.setRainVolume(this.value)" class="w-full">
+  </div>
+  <div id="rain-status-hint" class="text-xs text-slate-400 mt-3">可先選 3 / 5 / 10 分鐘，再按「開始雨聲放空」</div>
+</section>
+
 
   <!-- 6. 療癒數獨 -->
   <section data-panel="sudoku" class="relax-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200">
@@ -2147,23 +2148,62 @@ const RelaxGamesExtra = (() => {
     return audioCtx;
   };
 
-  const playGlassPing = (freq = 1800) => {
+  // 真實碎玻璃音效：高頻雜訊爆裂 + 多層玻璃碎片共振
+  const playGlassPing = (freq = 2400) => {
     if (isMuted()) return;
     ensureAudio().then((ctx) => {
       if (!ctx) return;
       const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq + Math.random() * 900, now);
-      osc.frequency.exponentialRampToValueAtTime(420, now + 0.09);
-      gain.gain.setValueAtTime(0.08, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.11);
+
+      // 1. 短促高頻碎裂雜訊（0.09s）
+      const noiseLen = Math.floor(ctx.sampleRate * 0.09);
+      const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+      const ch = noiseBuf.getChannelData(0);
+      for (let i = 0; i < noiseLen; i++) {
+        const env = Math.pow(1 - i / noiseLen, 2.2);
+        ch[i] = (Math.random() * 2 - 1) * env;
+      }
+      const noiseSrc = ctx.createBufferSource();
+      noiseSrc.buffer = noiseBuf;
+
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(2600, now);
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(4600 + Math.random() * 1800, now);
+      bp.Q.value = 1.4;
+
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.24, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+      noiseSrc.connect(hp).connect(bp).connect(noiseGain).connect(ctx.destination);
+      noiseSrc.start(now);
+      noiseSrc.stop(now + 0.095);
+
+      // 2. 3 層玻璃碎片清脆諧音
+      const partials = [freq, freq * 1.47, freq * 2.13];
+      partials.forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        const offset = idx * 0.012 + Math.random() * 0.015;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f + Math.random() * 600, now + offset);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.72, now + offset + 0.075);
+
+        g.gain.setValueAtTime(0.0001, now + offset);
+        g.gain.linearRampToValueAtTime(0.06 / (idx + 1), now + offset + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.085);
+
+        osc.connect(g).connect(ctx.destination);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.09);
+      });
     }).catch(() => {});
   };
+
 
   const playRippleSound = () => {
     if (isMuted()) return;
@@ -2463,6 +2503,31 @@ const RelaxGamesExtra = (() => {
     rainNodes = null;
   };
 
+    // 放空鐘時間設定與啟動（同步停止舊計時器、清楚更新按鈕狀態）
+  let rainRunning = false;
+
+  const syncRainButtons = (mins) => {
+    document.querySelectorAll('.rain-min-btn').forEach((btn) => {
+      const active = Number(btn.dataset.rainMin) === mins;
+      btn.className = active
+        ? 'rain-min-btn px-3 py-1.5 text-xs rounded-xl bg-emerald-100 text-emerald-800 font-semibold'
+        : 'rain-min-btn px-3 py-1.5 text-xs rounded-xl bg-slate-100 hover:bg-slate-200';
+    });
+  };
+
+  const stopRainSession = (hintText = '已暫停') => {
+    rainRunning = false;
+    if (rainInterval) {
+      clearInterval(rainInterval);
+      rainInterval = null;
+    }
+    stopRainAudio();
+    const btn = document.getElementById('rain-toggle-btn');
+    const hint = document.getElementById('rain-status-hint');
+    if (btn) btn.textContent = '開始雨聲放空';
+    if (hint) hint.textContent = hintText;
+  };
+
   // 6. 數獨
   let solution = [], puzzle = [], userGrid = [], selectedCell = { r: 0, c: 0 };
 
@@ -2575,27 +2640,49 @@ const RelaxGamesExtra = (() => {
       drawMandala();
     },
     clearMandala() { mandalaStrokes = []; drawMandala(); },
-    setTimer(sec) { rainSec = sec; renderRainTime(); },
-    setRainVolume(v) { rainVol = Number(v); if (rainNodes) rainNodes.gain.gain.value = rainVol; },
-    async toggleRainSession() {
-      const btn = document.getElementById('rain-toggle-btn');
+    setTimer(sec) {
+      rainSec = Number(sec) || 300;
+      renderRainTime();
+      syncRainButtons(Math.round(rainSec / 60));
       const hint = document.getElementById('rain-status-hint');
-      if (rainInterval) {
-        clearInterval(rainInterval); rainInterval = null; stopRainAudio();
-        if (btn) btn.textContent = '開始雨聲放空';
-        if (hint) hint.textContent = '已暫停';
+      if (hint && !rainRunning) {
+        hint.textContent = `已設定為 ${Math.round(rainSec / 60)} 分鐘，按「開始雨聲放空」啟動`;
+      }
+    },
+    toggleRainSession() {
+      if (rainRunning) {
+        stopRainSession('已暫停');
         return;
       }
       if (rainSec <= 0) rainSec = 300;
+      rainRunning = true;
       renderRainTime();
-      await startRainAudio();
+
+      const btn = document.getElementById('rain-toggle-btn');
+      const hint = document.getElementById('rain-status-hint');
       if (btn) btn.textContent = '暫停';
-      if (hint) hint.textContent = isMuted() ? '目前為靜音模式（僅倒數）' : '雨聲播放中';
+      if (hint) hint.textContent = isMuted() ? '靜音模式：倒數進行中' : '正在載入雨聲並倒數…';
+
+      // 先啟動倒數，再非同步解鎖音訊，避免 AudioContext 卡住按鈕
+      startRainAudio().then(() => {
+        if (rainRunning && hint) {
+          hint.textContent = isMuted() ? '靜音模式：倒數進行中' : '雨聲播放中';
+        }
+      }).catch(() => {});
+
+      if (rainInterval) clearInterval(rainInterval);
       rainInterval = setInterval(() => {
-        if (rainSec > 0) { rainSec--; renderRainTime(); }
-        else { this.toggleRainSession(); playGlassPing(660); }
+        if (!rainRunning) return;
+        if (rainSec > 0) {
+          rainSec -= 1;
+          renderRainTime();
+        } else {
+          stopRainSession('放空完成！');
+          playGlassPing(2600);
+        }
       }, 1000);
     },
+
     newSudoku() {
       const diff = document.getElementById('sudoku-diff')?.value || 'easy';
       generateSudoku(diff);
