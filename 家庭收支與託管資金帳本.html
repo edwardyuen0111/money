@@ -1,0 +1,2040 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Edward & Hazel 家庭收支與療癒解壓館</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- 引入 Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #faf8f5;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* 隱藏滾動條 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* 木魚敲擊動畫與飄字 */
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(0.95); }
+            50% { opacity: 1; transform: translateY(-28px) scale(1.05); }
+            100% { opacity: 0; transform: translateY(-56px) scale(1); }
+        }
+        .animate-float-text {
+            animation: floatUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            pointer-events: none;
+        }
+        @keyframes fishSquish {
+            0% { transform: scale(1); }
+            40% { transform: scale(0.91, 0.87); }
+            75% { transform: scale(1.03, 1.02); }
+            100% { transform: scale(1); }
+        }
+        .animate-fish-tap {
+            animation: fishSquish 0.22s ease-out;
+        }
+
+        /* 泡泡紙立體質感 */
+        .bubble-unpopped {
+            background: radial-gradient(circle at 32% 32%, #ffffff 0%, #dbeafe 35%, #93c5fd 85%, #60a5fa 100%);
+            box-shadow: inset -2px -3px 6px rgba(37, 99, 235, 0.25), 0 3px 6px rgba(59, 130, 246, 0.2);
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .bubble-unpopped:active {
+            transform: scale(0.92);
+        }
+        .bubble-popped {
+            background: radial-gradient(circle at 50% 50%, #e2e8f0 0%, #cbd5e1 100%);
+            box-shadow: inset 1px 2px 4px rgba(15, 23, 42, 0.15);
+            transform: scale(0.94);
+        }
+
+        /* 4-7-8 呼吸圓圈過渡 */
+        .breath-circle {
+            transition-property: transform, background-color, box-shadow;
+            transition-timing-function: ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-amber-100 selection:text-amber-900">
+
+    <!-- 提示訊息框 (取代 alert) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- 自訂確認視窗 (取代 confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6">
+            <div class="flex items-center gap-3 text-rose-600 mb-3">
+                <div class="p-2 bg-rose-100 rounded-full">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900" id="confirm-title">確認刪除</h3>
+            </div>
+            <p class="text-slate-600 text-sm mb-6" id="confirm-message">確定要刪除這筆紀錄嗎？此動作無法復原。</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">取消</button>
+                <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 shadow-sm transition">確定刪除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. 登入畫面 -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-amber-50 via-orange-50/50 to-rose-50">
+        <div class="bg-white/95 backdrop-blur rounded-3xl shadow-xl border border-amber-100/80 max-w-md w-full p-8">
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-500 to-orange-500 text-white shadow-lg shadow-amber-200 mb-4">
+                    <i data-lucide="heart-handshake" class="w-8 h-8"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-slate-900">Edward & Hazel 專屬空間</h1>
+                <p class="text-slate-500 text-sm mt-1">家庭收支託管帳本 ＋ 療癒解壓館</p>
+            </div>
+
+            <form id="login-form" class="space-y-5">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1.5">帳戶名稱</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                            <i data-lucide="user" class="w-5 h-5"></i>
+                        </span>
+                        <input type="text" id="login-username" required placeholder="請輸入 edward 或 hazel"
+                            class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1.5">密碼</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                            <i data-lucide="lock" class="w-5 h-5"></i>
+                        </span>
+                        <input type="password" id="login-password" required placeholder="請輸入密碼"
+                            class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition">
+                    </div>
+                </div>
+
+                <div id="login-error" class="hidden text-sm text-rose-600 bg-rose-50 border border-rose-100 px-4 py-2.5 rounded-xl flex items-center gap-2">
+                    <i data-lucide="x-circle" class="w-4 h-4 shrink-0"></i>
+                    <span>帳戶名稱或密碼錯誤，請重試。</span>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 px-4 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold rounded-xl shadow-md shadow-amber-200 transition flex items-center justify-center gap-2">
+                    <span>進入專屬空間</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </form>
+
+            <!-- 快速填入按鈕 -->
+            <div class="mt-6 pt-6 border-t border-slate-100">
+                <p class="text-xs text-center text-slate-400 mb-3">快速選擇帳戶登入</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <button type="button" onclick="quickFill('edward')" class="py-2.5 px-3 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/50 text-sm font-medium text-slate-700 flex items-center justify-center gap-2 transition">
+                        <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+                        Edward
+                    </button>
+                    <button type="button" onclick="quickFill('hazel')" class="py-2.5 px-3 rounded-xl border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50 text-sm font-medium text-slate-700 flex items-center justify-center gap-2 transition">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        Hazel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 主應用程式畫面 -->
+    <div id="app-screen" class="hidden min-h-screen pb-24">
+        <!-- 頂部導航列 -->
+        <header class="bg-white/90 backdrop-blur-md border-b border-amber-100 sticky top-0 z-30">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-sm">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-slate-900 text-sm sm:text-base leading-tight">Edward & Hazel 專屬空間</h1>
+                        <div class="flex items-center gap-1.5 text-xs text-slate-500">
+                            <span id="sync-indicator" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span id="sync-status-text">雲端同步連線中</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <!-- 音效靜音開關 -->
+                    <button id="sound-toggle-btn" onclick="toggleSound()" title="切換遊戲音效" class="p-2 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-xl transition">
+                        <i id="sound-icon" data-lucide="volume-2" class="w-5 h-5"></i>
+                    </button>
+
+                    <!-- 當前身分標籤 -->
+                    <div id="current-user-badge" class="px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 bg-indigo-50 text-indigo-700 border border-indigo-100">
+                        <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                        <span id="current-user-label">Edward</span>
+                    </div>
+
+                    <!-- 登出按鈕 -->
+                    <button onclick="logout()" title="登出" class="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition">
+                        <i data-lucide="log-out" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 主功能分頁切換列 (帳本 vs 療癒解壓館) -->
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 pb-3">
+                <div class="grid grid-cols-2 gap-2 bg-amber-100/60 p-1 rounded-2xl">
+                    <button id="main-tab-finance" onclick="switchMainSection('finance')" class="py-2.5 px-4 rounded-xl text-sm font-bold bg-white text-amber-700 shadow-sm transition flex items-center justify-center gap-2">
+                        <i data-lucide="wallet" class="w-4 h-4"></i>
+                        <span>收支與託管帳本</span>
+                    </button>
+                    <button id="main-tab-relax" onclick="switchMainSection('relax')" class="py-2.5 px-4 rounded-xl text-sm font-bold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-2">
+                        <i data-lucide="smile" class="w-4 h-4"></i>
+                        <span>療癒解壓館</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ==================== 區塊 A：收支與託管帳本 ==================== -->
+        <main id="section-finance" class="max-w-5xl mx-auto px-4 sm:px-6 pt-5 space-y-6">
+
+            <!-- 託管資金總覽卡片 -->
+            <section class="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden">
+                <div class="absolute top-0 right-0 -mt-8 -mr-8 w-40 h-40 bg-amber-500/20 rounded-full blur-2xl pointer-events-none"></div>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <div class="flex items-center gap-2 text-amber-300 text-xs font-semibold uppercase tracking-wider mb-1">
+                            <i data-lucide="landmark" class="w-4 h-4"></i>
+                            <span>Hazel 託管資金專區 (由 Edward 保管)</span>
+                        </div>
+                        <h2 class="text-3xl sm:text-4xl font-bold tracking-tight">
+                            HK$ <span id="custody-remaining">0.00</span>
+                        </h2>
+                        <p class="text-slate-400 text-xs mt-1">目前 Edward 手上代為保管的剩餘金額</p>
+                    </div>
+
+                    <!-- 僅 Edward 可操作託管存入與發放零用錢 -->
+                    <div id="edward-custody-actions" class="hidden flex-wrap gap-2">
+                        <button onclick="openCustodyModal('deposit')" class="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-1.5">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span>存入託管金額</span>
+                        </button>
+                        <button onclick="openCustodyModal('allowance')" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-1.5">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span>發放零用錢給 Hazel</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 託管明細小計 -->
+                <div class="grid grid-cols-2 gap-4 pt-4 border-t border-white/10">
+                    <div class="bg-white/5 rounded-2xl p-3.5">
+                        <div class="text-xs text-slate-400 mb-1 flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            Hazel 交給 Edward 總額
+                        </div>
+                        <div class="text-lg sm:text-xl font-bold text-emerald-400">
+                            HK$ <span id="custody-total-in">0.00</span>
+                        </div>
+                    </div>
+                    <div class="bg-white/5 rounded-2xl p-3.5">
+                        <div class="text-xs text-slate-400 mb-1 flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            Edward 已撥款給 Hazel
+                        </div>
+                        <div class="text-lg sm:text-xl font-bold text-amber-400">
+                            HK$ <span id="custody-total-out">0.00</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 個人日常收支統計卡片 -->
+            <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Hazel 日常收支統計 -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                            <h3 class="font-bold text-slate-800">Hazel 日常收支統計</h3>
+                        </div>
+                        <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium">成員帳戶</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-xl p-3">
+                        <div>
+                            <p class="text-xs text-slate-500 mb-0.5">總收入</p>
+                            <p class="text-sm sm:text-base font-bold text-emerald-600">+$<span id="hazel-income">0</span></p>
+                        </div>
+                        <div class="border-x border-slate-200">
+                            <p class="text-xs text-slate-500 mb-0.5">總支出</p>
+                            <p class="text-sm sm:text-base font-bold text-rose-600">-$<span id="hazel-expense">0</span></p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-500 mb-0.5">淨結餘</p>
+                            <p class="text-sm sm:text-base font-bold text-slate-800">$<span id="hazel-net">0</span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Edward 日常收支統計 -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-indigo-600"></span>
+                            <h3 class="font-bold text-slate-800">Edward 日常收支統計</h3>
+                        </div>
+                        <span class="text-xs px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium">管理員帳戶</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-xl p-3">
+                        <div>
+                            <p class="text-xs text-slate-500 mb-0.5">總收入</p>
+                            <p class="text-sm sm:text-base font-bold text-emerald-600">+$<span id="edward-income">0</span></p>
+                        </div>
+                        <div class="border-x border-slate-200">
+                            <p class="text-xs text-slate-500 mb-0.5">總支出</p>
+                            <p class="text-sm sm:text-base font-bold text-rose-600">-$<span id="edward-expense">0</span></p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-500 mb-0.5">淨結餘</p>
+                            <p class="text-sm sm:text-base font-bold text-slate-800">$<span id="edward-net">0</span></p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 子分頁切換與記帳按鈕 -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-3">
+                <div class="flex bg-slate-200/70 p-1 rounded-xl w-full sm:w-auto">
+                    <button id="tab-daily" onclick="switchFinanceTab('daily')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold bg-white text-indigo-600 shadow-sm transition">
+                        日常收支明細
+                    </button>
+                    <button id="tab-custody" onclick="switchFinanceTab('custody')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+                        託管與零用錢紀錄
+                    </button>
+                </div>
+
+                <button onclick="openTransactionModal()" class="w-full sm:w-auto px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-md shadow-indigo-100 transition flex items-center justify-center gap-2">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>記一筆收支</span>
+                </button>
+            </div>
+
+            <!-- 視圖 1：日常收支明細 -->
+            <section id="view-daily" class="space-y-4">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 mb-1">成員篩選</label>
+                        <select id="filter-owner" onchange="renderAll()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="all">全部成員</option>
+                            <option value="hazel">Hazel</option>
+                            <option value="edward">Edward</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 mb-1">收支類型</label>
+                        <select id="filter-type" onchange="renderAll()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="all">全部類型</option>
+                            <option value="expense">支出</option>
+                            <option value="income">收入</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 mb-1">分類篩選</label>
+                        <select id="filter-category" onchange="renderAll()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="all">全部分類</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 mb-1">月份篩選</label>
+                        <input type="month" id="filter-month" onchange="renderAll()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <div id="transactions-list" class="space-y-3"></div>
+            </section>
+
+            <!-- 視圖 2：託管與零用錢紀錄 -->
+            <section id="view-custody" class="hidden space-y-4">
+                <div class="bg-amber-50 border border-amber-200/80 rounded-2xl p-4 flex items-start gap-3 text-amber-800 text-sm">
+                    <i data-lucide="info" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+                    <div>
+                        <p class="font-semibold">託管資金權限說明</p>
+                        <p class="text-xs text-amber-700 mt-0.5">此區塊記錄 Hazel 交給 Edward 保管的資金，以及 Edward 每週撥款給 Hazel 的零用錢。只有 <strong>Edward</strong> 可以新增或修改此處紀錄，<strong>Hazel</strong> 可隨時查閱所有明細。</p>
+                    </div>
+                </div>
+
+                <div id="custody-list" class="space-y-3"></div>
+            </section>
+
+            <!-- 底部資料備份工具列 -->
+            <footer class="pt-6 pb-8 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+                <div>
+                    權限提示：<span id="role-permission-hint" class="font-medium text-slate-700"></span>
+                </div>
+                <button onclick="exportDataJSON()" class="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg text-slate-600 font-medium flex items-center gap-1.5 transition">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span>匯出帳本備份 (JSON)</span>
+                </button>
+            </footer>
+        </main>
+
+        <!-- ==================== 區塊 B：療癒解壓館 ==================== -->
+        <main id="section-relax" class="hidden max-w-5xl mx-auto px-4 sm:px-6 pt-5 space-y-6">
+
+            <!-- 遊戲選擇器橫向導航 -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <button id="game-btn-woodfish" onclick="switchGame('woodfish')" class="p-3 rounded-2xl bg-amber-500 text-white shadow-md shadow-amber-200 font-bold text-sm flex flex-col items-center justify-center gap-1.5 transition">
+                    <span class="text-xl">🪵</span>
+                    <span>療癒敲木魚</span>
+                </button>
+                <button id="game-btn-bubble" onclick="switchGame('bubble')" class="p-3 rounded-2xl bg-white text-slate-700 border border-slate-200 hover:border-blue-300 font-bold text-sm flex flex-col items-center justify-center gap-1.5 transition">
+                    <span class="text-xl">🫧</span>
+                    <span>無限泡泡紙</span>
+                </button>
+                <button id="game-btn-2048" onclick="switchGame('2048')" class="p-3 rounded-2xl bg-white text-slate-700 border border-slate-200 hover:border-orange-300 font-bold text-sm flex flex-col items-center justify-center gap-1.5 transition">
+                    <span class="text-xl">🧩</span>
+                    <span>極簡療癒 2048</span>
+                </button>
+                <button id="game-btn-breath" onclick="switchGame('breath')" class="p-3 rounded-2xl bg-white text-slate-700 border border-slate-200 hover:border-teal-300 font-bold text-sm flex flex-col items-center justify-center gap-1.5 transition">
+                    <span class="text-xl">🌿</span>
+                    <span>4-7-8 放鬆呼吸</span>
+                </button>
+            </div>
+
+            <!-- 小遊戲 1：療癒敲木魚 -->
+            <section id="game-view-woodfish" class="bg-gradient-to-b from-amber-50 to-orange-50/70 rounded-3xl p-6 border border-amber-200/80 shadow-sm text-center relative overflow-hidden">
+                <div class="max-w-md mx-auto">
+                    <h2 class="text-xl font-bold text-amber-950">電子療癒木魚</h2>
+                    <p class="text-xs text-amber-800/80 mt-1">點擊木魚累積功德與好心情，煩惱通通退散！</p>
+
+                    <!-- 雙人功德排行榜 -->
+                    <div class="grid grid-cols-3 gap-2 my-5 bg-white/80 backdrop-blur rounded-2xl p-3 border border-amber-100 shadow-sm">
+                        <div>
+                            <p class="text-xs text-slate-500">Edward 功德</p>
+                            <p id="merit-edward" class="text-lg font-bold text-indigo-600">0</p>
+                        </div>
+                        <div class="border-x border-amber-100">
+                            <p class="text-xs text-slate-500">兩人總功德</p>
+                            <p id="merit-total" class="text-xl font-extrabold text-amber-600">0</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-500">Hazel 功德</p>
+                            <p id="merit-hazel" class="text-lg font-bold text-emerald-600">0</p>
+                        </div>
+                    </div>
+
+                    <!-- 木魚點擊互動區 -->
+                    <div class="relative h-64 flex items-center justify-center select-none my-2" id="woodfish-stage">
+                        <button id="woodfish-btn" onclick="tapWoodfish(event)" class="relative group focus:outline-none cursor-pointer p-4 transition-transform">
+                            <!-- 精緻木魚 SVG 圖示 -->
+                            <svg id="woodfish-svg" class="w-44 h-44 drop-shadow-xl" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <radialGradient id="woodGrad" cx="35%" cy="30%" r="70%">
+                                        <stop offset="0%" stop-color="#d97706"/>
+                                        <stop offset="55%" stop-color="#92400e"/>
+                                        <stop offset="100%" stop-color="#451a03"/>
+                                    </radialGradient>
+                                    <linearGradient id="rimGrad" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0%" stop-color="#fbbf24"/>
+                                        <stop offset="100%" stop-color="#b45309"/>
+                                    </linearGradient>
+                                </defs>
+                                <!-- 底座陰影 -->
+                                <ellipse cx="100" cy="172" rx="68" ry="12" fill="#78350f" fill-opacity="0.25"/>
+                                <!-- 木魚主體 -->
+                                <path d="M32 108C32 64 64 36 104 36C146 36 174 66 174 106C174 144 144 166 102 166C60 166 32 146 32 108Z" fill="url(#woodGrad)" stroke="url(#rimGrad)" stroke-width="4"/>
+                                <!-- 經典魚鱗紋與音孔 -->
+                                <path d="M52 108C76 102 112 104 138 112" stroke="#290f02" stroke-width="9" stroke-linecap="round"/>
+                                <circle cx="138" cy="112" r="11" fill="#290f02"/>
+                                <circle cx="72" cy="76" r="7" fill="#fef3c7" fill-opacity="0.85"/>
+                                <circle cx="74" cy="76" r="3.5" fill="#451a03"/>
+                                <!-- 裝飾雕紋 -->
+                                <path d="M112 62C126 64 138 74 142 86" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" stroke-opacity="0.6"/>
+                                <path d="M102 138C118 140 132 134 140 126" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" stroke-opacity="0.6"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- 飄字語錄選擇 -->
+                    <div class="flex flex-wrap items-center justify-center gap-2 mt-2">
+                        <span class="text-xs text-slate-500">飄字模式：</span>
+                        <select id="woodfish-phrase-mode" class="text-xs bg-white border border-amber-200 rounded-lg px-2.5 py-1.5 text-amber-900 font-medium focus:outline-none">
+                            <option value="random">隨機療癒祝福</option>
+                            <option value="merit">功德 +1</option>
+                            <option value="rich">暴富 +1</option>
+                            <option value="stress">煩惱 -1</option>
+                            <option value="love">甜蜜 +1</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 小遊戲 2：無限泡泡紙 -->
+            <section id="game-view-bubble" class="hidden bg-gradient-to-b from-blue-50 to-sky-50/70 rounded-3xl p-6 border border-blue-200/80 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">無限解壓泡泡紙</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">點擊或手指滑過泡泡，享受清脆爆破聲！已捏破：<strong id="bubble-pop-count" class="text-blue-600">0</strong> 顆</p>
+                    </div>
+                    <button onclick="resetBubbleWrap()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        <span>換一張新泡泡紙</span>
+                    </button>
+                </div>
+
+                <!-- 泡泡網格容器 -->
+                <div id="bubble-grid" class="grid grid-cols-6 sm:grid-cols-8 gap-3 sm:gap-4 p-4 bg-white/70 rounded-2xl border border-blue-100 select-none touch-none">
+                    <!-- 動態生成泡泡 -->
+                </div>
+            </section>
+
+            <!-- 小遊戲 3：極簡療癒 2048 -->
+            <section id="game-view-2048" class="hidden bg-gradient-to-b from-orange-50 to-amber-50/50 rounded-3xl p-6 border border-orange-200/80 shadow-sm">
+                <div class="max-w-sm mx-auto">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-900">極簡療癒 2048</h2>
+                            <p class="text-xs text-slate-500">手機滑動或鍵盤方向鍵合併數字</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="bg-white px-3 py-1.5 rounded-xl border border-orange-200 text-center">
+                                <span class="block text-[10px] text-slate-400 uppercase font-bold">分數</span>
+                                <span id="score-2048" class="text-sm font-extrabold text-orange-600">0</span>
+                            </div>
+                            <button onclick="init2048()" title="重新開始" class="p-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl shadow-sm transition">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 2048 棋盤 -->
+                    <div id="board-2048" class="bg-[#bbada0] p-3 rounded-2xl grid grid-cols-4 gap-2.5 aspect-square select-none touch-none shadow-inner relative">
+                        <!-- 動態生成 16 格 -->
+                    </div>
+
+                    <!-- 手機方向輔助按鈕 (方便單手點擊) -->
+                    <div class="mt-4 grid grid-cols-3 gap-2 max-w-[180px] mx-auto sm:hidden">
+                        <div></div>
+                        <button onclick="move2048('up')" class="p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-center active:bg-slate-100">
+                            <i data-lucide="chevron-up" class="w-5 h-5 text-slate-600"></i>
+                        </button>
+                        <div></div>
+                        <button onclick="move2048('left')" class="p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-center active:bg-slate-100">
+                            <i data-lucide="chevron-left" class="w-5 h-5 text-slate-600"></i>
+                        </button>
+                        <button onclick="move2048('down')" class="p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-center active:bg-slate-100">
+                            <i data-lucide="chevron-down" class="w-5 h-5 text-slate-600"></i>
+                        </button>
+                        <button onclick="move2048('right')" class="p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-center active:bg-slate-100">
+                            <i data-lucide="chevron-right" class="w-5 h-5 text-slate-600"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 小遊戲 4：4-7-8 放鬆呼吸引導 -->
+            <section id="game-view-breath" class="hidden bg-gradient-to-b from-teal-50 to-emerald-50/60 rounded-3xl p-6 border border-teal-200/80 shadow-sm text-center">
+                <div class="max-w-md mx-auto">
+                    <h2 class="text-xl font-bold text-teal-950">4-7-8 放鬆呼吸引導</h2>
+                    <p class="text-xs text-teal-700 mt-1">吸氣 4 秒 → 屏息 7 秒 → 緩慢吐氣 8 秒，幫助神經系統快速放鬆</p>
+
+                    <!-- 呼吸動態光圈 -->
+                    <div class="relative h-64 flex items-center justify-center my-4">
+                        <div class="w-48 h-48 rounded-full border-2 border-dashed border-teal-300/70 absolute"></div>
+                        <div id="breath-circle" class="breath-circle w-28 h-28 rounded-full bg-gradient-to-tr from-teal-400 to-emerald-400 shadow-lg shadow-teal-200/80 flex flex-col items-center justify-center text-white">
+                            <span id="breath-phase-text" class="text-base font-bold">準備開始</span>
+                            <span id="breath-timer-text" class="text-2xl font-extrabold mt-0.5">--</span>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-center gap-3">
+                        <button id="breath-start-btn" onclick="toggleBreathing()" class="px-6 py-3 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-xl shadow-md shadow-teal-200 transition flex items-center gap-2">
+                            <i data-lucide="play" class="w-4 h-4"></i>
+                            <span>開始呼吸引導</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- 彈出視窗 1：新增 / 編輯 日常收支 -->
+    <div id="transaction-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 my-8">
+            <div class="flex items-center justify-between mb-5">
+                <h3 id="tx-modal-title" class="text-lg font-bold text-slate-900">記一筆收支</h3>
+                <button onclick="closeTransactionModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="transaction-form" class="space-y-4">
+                <input type="hidden" id="tx-id">
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">紀錄帳戶</label>
+                    <div id="tx-owner-selector" class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="tx-owner" value="hazel" class="peer sr-only" checked>
+                            <div class="py-2.5 px-3 rounded-xl border border-slate-200 text-center text-sm font-medium text-slate-600 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 peer-checked:text-emerald-700 transition">
+                                Hazel
+                            </div>
+                        </label>
+                        <label id="tx-owner-edward-option" class="cursor-pointer">
+                            <input type="radio" name="tx-owner" value="edward" class="peer sr-only">
+                            <div class="py-2.5 px-3 rounded-xl border border-slate-200 text-center text-sm font-medium text-slate-600 peer-checked:border-indigo-500 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 transition">
+                                Edward
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">收支類型</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="tx-type" value="expense" class="peer sr-only" checked onchange="updateCategoryDropdown()">
+                            <div class="py-2.5 px-3 rounded-xl border border-slate-200 text-center text-sm font-medium text-slate-600 peer-checked:border-rose-500 peer-checked:bg-rose-50 peer-checked:text-rose-700 transition">
+                                支出 (-)
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="tx-type" value="income" class="peer sr-only" onchange="updateCategoryDropdown()">
+                            <div class="py-2.5 px-3 rounded-xl border border-slate-200 text-center text-sm font-medium text-slate-600 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 peer-checked:text-emerald-700 transition">
+                                收入 (+)
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">金額 (HK$)</label>
+                    <input type="number" id="tx-amount" step="0.01" min="0.01" required placeholder="0.00"
+                        class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-lg font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-xs font-semibold text-slate-600">分類</label>
+                        <button type="button" onclick="toggleNewCategoryInput()" class="text-xs text-indigo-600 hover:text-indigo-800 font-medium flex items-center gap-1">
+                            <i data-lucide="plus" class="w-3 h-3"></i>
+                            <span>新增自訂分類</span>
+                        </button>
+                    </div>
+                    <select id="tx-category" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+
+                    <div id="new-category-box" class="hidden mt-2 flex gap-2">
+                        <input type="text" id="new-category-name" placeholder="輸入新分類名稱 (例如：寵物、美容)"
+                            class="flex-1 px-3 py-2 bg-indigo-50/50 border border-indigo-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button type="button" onclick="addNewCategory()" class="px-3 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-xl hover:bg-indigo-700">
+                            加入
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">日期</label>
+                    <input type="date" id="tx-date" required
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">備註說明</label>
+                    <input type="text" id="tx-note" placeholder="例如：午餐、搭車、買日用品..."
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div class="pt-2 flex gap-3">
+                    <button type="button" onclick="closeTransactionModal()" class="flex-1 py-3 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+                        取消
+                    </button>
+                    <button type="submit" class="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-md shadow-indigo-100">
+                        儲存紀錄
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 彈出視窗 2：新增 / 編輯 託管與零用錢紀錄 (僅限 Edward) -->
+    <div id="custody-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 my-8">
+            <div class="flex items-center justify-between mb-5">
+                <h3 id="custody-modal-title" class="text-lg font-bold text-slate-900">新增託管資金紀錄</h3>
+                <button onclick="closeCustodyModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="custody-form" class="space-y-4">
+                <input type="hidden" id="custody-id">
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">資金流向</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="custody-type" value="deposit" class="peer sr-only" checked>
+                            <div class="py-2.5 px-3 rounded-xl border border-slate-200 text-center text-xs sm:text-sm font-medium text-slate-600 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 peer-checked:text-emerald-700 transition">
+                                Hazel 交給 Edward 保管
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="custody-type" value="allowance" class="peer sr-only">
+                            <div class="py-2.5 px-3 rounded-xl border border-slate-200 text-center text-xs sm:text-sm font-medium text-slate-600 peer-checked:border-amber-500 peer-checked:bg-amber-50 peer-checked:text-amber-700 transition">
+                                Edward 給 Hazel 零用錢
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">金額 (HK$)</label>
+                    <input type="number" id="custody-amount" step="0.01" min="0.01" required placeholder="0.00"
+                        class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-lg font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">日期</label>
+                    <input type="date" id="custody-date" required
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">備註說明</label>
+                    <input type="text" id="custody-note" placeholder="例如：十月份儲蓄託管、本週零用錢..."
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div class="pt-2 flex gap-3">
+                    <button type="button" onclick="closeCustodyModal()" class="flex-1 py-3 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+                        取消
+                    </button>
+                    <button type="submit" class="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-md shadow-indigo-100">
+                        儲存託管紀錄
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Firebase SDK 與完整應用程式邏輯 -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // 預設帳戶設定
+        const ACCOUNTS = {
+            'edward': { password: '0723', role: 'admin', displayName: 'Edward (管理員)' },
+            'hazel': { password: '0723', role: 'member', displayName: 'Hazel (成員)' }
+        };
+
+        // 預設收支分類
+        const DEFAULT_CATEGORIES = {
+            expense: ['餐飲美食', '交通出行', '日常購物', '娛樂消遣', '醫療健康', '居家雜費', '其他支出'],
+            income: ['零用錢/撥款', '薪金收入', '兼職/獎金', '利是/禮金', '其他收入']
+        };
+
+        // 全域狀態
+        let currentUser = null; // 'edward' 或 'hazel'
+        let transactions = [];
+        let custodyRecords = [];
+        let customCategories = { expense: [...DEFAULT_CATEGORIES.expense], income: [...DEFAULT_CATEGORIES.income] };
+        let meritScores = { edward: 0, hazel: 0 };
+
+        // Firebase 變數
+        let db = null;
+        let auth = null;
+        let firebaseUser = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'edward-hazel-space-v2';
+
+        // 初始化 Firebase（若部署到外部，可在此處替換為你自己的 firebaseConfig 物件）
+        async function initFirebase() {
+            try {
+                // 【部署提示】若在 GitHub/Vercel 部署，可將下方替換為你的 const firebaseConfig = { apiKey: "...", ... };
+                  const firebaseConfig = {
+                      apiKey: "AIzaSyB-6uccZ-5Hf1iTD1fEchK7HSV1py_j64U",
+                      authDomain: "money-game-41744.firebaseapp.com",
+                      projectId: "money-game-41744",
+                      storageBucket: "money-game-41744.firebasestorage.app",
+                      messagingSenderId: "679912388986",
+                      appId: "1:679912388986:web:2118e9e047102292427ec3",
+                      measurementId: "G-8JN19HPVTW"
+                    };
+
+                if (firebaseConfig) {
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    onAuthStateChanged(auth, (user) => {
+                        firebaseUser = user;
+                        if (user) {
+                            setupFirestoreListeners();
+                        }
+                    });
+                } else {
+                    loadLocalFallback();
+                    updateSyncStatus('單機預覽模式 (部署填入 Firebase 後跨機同步)', 'bg-amber-500');
+                }
+            } catch (error) {
+                console.error("Firebase 初始化錯誤:", error);
+                loadLocalFallback();
+                updateSyncStatus('單機備援模式', 'bg-amber-500');
+            }
+        }
+
+        function loadLocalFallback() {
+            try {
+                const saved = localStorage.getItem('eh_app_fallback_v2');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    transactions = parsed.transactions || [];
+                    custodyRecords = parsed.custodyRecords || [];
+                    if (parsed.customCategories) customCategories = parsed.customCategories;
+                    if (parsed.meritScores) meritScores = parsed.meritScores;
+                }
+            } catch (e) {}
+        }
+
+        function saveLocalFallback() {
+            try {
+                localStorage.setItem('eh_app_fallback_v2', JSON.stringify({
+                    transactions,
+                    custodyRecords,
+                    customCategories,
+                    meritScores
+                }));
+            } catch (e) {}
+        }
+
+        function updateSyncStatus(text, colorClass) {
+            const indicator = document.getElementById('sync-indicator');
+            const statusText = document.getElementById('sync-status-text');
+            if (indicator && statusText) {
+                indicator.className = `w-2 h-2 rounded-full ${colorClass}`;
+                statusText.textContent = text;
+            }
+        }
+
+        // 設定 Firestore 即時監聽
+        function setupFirestoreListeners() {
+            if (!db || !firebaseUser) return;
+            updateSyncStatus('雲端即時同步中', 'bg-emerald-500 animate-pulse');
+
+            // 1. 日常收支
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'transactions'), (snapshot) => {
+                transactions = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                transactions.sort((a, b) => new Date(b.date) - new Date(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
+                renderAll();
+            }, (err) => console.error(err));
+
+            // 2. 託管與零用錢
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'custody'), (snapshot) => {
+                custodyRecords = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                custodyRecords.sort((a, b) => new Date(b.date) - new Date(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
+                renderAll();
+            }, (err) => console.error(err));
+
+            // 3. 自訂分類
+            const settingsDoc = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'categories');
+            onSnapshot(settingsDoc, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    if (data.expense) customCategories.expense = data.expense;
+                    if (data.income) customCategories.income = data.income;
+                    updateCategoryDropdown();
+                    updateFilterCategoryDropdown();
+                } else {
+                    setDoc(settingsDoc, customCategories).catch(e => console.error(e));
+                }
+            }, (err) => console.error(err));
+
+            // 4. 木魚功德同步
+            const meritDoc = doc(db, 'artifacts', appId, 'public', 'data', 'games', 'woodfish');
+            onSnapshot(meritDoc, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    meritScores.edward = data.edward || 0;
+                    meritScores.hazel = data.hazel || 0;
+                    renderMeritUI();
+                } else {
+                    setDoc(meritDoc, { edward: 0, hazel: 0 }).catch(e => console.error(e));
+                }
+            }, (err) => console.error(err));
+        }
+
+        // ================= 登入與主分頁導航 =================
+
+        window.quickFill = function(username) {
+            document.getElementById('login-username').value = username;
+            document.getElementById('login-password').value = '0723';
+        };
+
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const username = document.getElementById('login-username').value.trim().toLowerCase();
+            const password = document.getElementById('login-password').value.trim();
+            const errorBox = document.getElementById('login-error');
+
+            if (ACCOUNTS[username] && ACCOUNTS[username].password === password) {
+                errorBox.classList.add('hidden');
+                loginSuccess(username);
+            } else {
+                errorBox.classList.remove('hidden');
+            }
+        });
+
+        function loginSuccess(username) {
+            currentUser = username;
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-screen').classList.remove('hidden');
+
+            const isEdward = currentUser === 'edward';
+            const badge = document.getElementById('current-user-badge');
+            const label = document.getElementById('current-user-label');
+            const custodyActions = document.getElementById('edward-custody-actions');
+            const permissionHint = document.getElementById('role-permission-hint');
+
+            if (isEdward) {
+                badge.className = 'px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 bg-indigo-50 text-indigo-700 border border-indigo-200';
+                label.textContent = 'Edward';
+                custodyActions.classList.remove('hidden');
+                custodyActions.classList.add('flex');
+                permissionHint.textContent = '你可以新增、修改及刪除所有人的收支與託管資金紀錄。';
+            } else {
+                badge.className = 'px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200';
+                label.textContent = 'Hazel';
+                custodyActions.classList.add('hidden');
+                custodyActions.classList.remove('flex');
+                permissionHint.textContent = '你可以新增、修改及刪除自己的收支紀錄，並查閱所有人的收支及託管餘額。';
+            }
+
+            updateFilterCategoryDropdown();
+            renderAll();
+            renderMeritUI();
+            initBubbleWrap();
+            init2048();
+            showToast(`歡迎回來，${isEdward ? 'Edward' : 'Hazel'}！`, 'success');
+        }
+
+        window.logout = function() {
+            stopBreathing();
+            currentUser = null;
+            document.getElementById('login-password').value = '';
+            document.getElementById('app-screen').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+        };
+
+        // 切換「收支帳本」與「療癒解壓館」
+        window.switchMainSection = function(section) {
+            const btnFin = document.getElementById('main-tab-finance');
+            const btnRel = document.getElementById('main-tab-relax');
+            const secFin = document.getElementById('section-finance');
+            const secRel = document.getElementById('section-relax');
+
+            if (section === 'finance') {
+                btnFin.className = 'py-2.5 px-4 rounded-xl text-sm font-bold bg-white text-amber-700 shadow-sm transition flex items-center justify-center gap-2';
+                btnRel.className = 'py-2.5 px-4 rounded-xl text-sm font-bold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-2';
+                secFin.classList.remove('hidden');
+                secRel.classList.add('hidden');
+            } else {
+                btnRel.className = 'py-2.5 px-4 rounded-xl text-sm font-bold bg-white text-amber-700 shadow-sm transition flex items-center justify-center gap-2';
+                btnFin.className = 'py-2.5 px-4 rounded-xl text-sm font-bold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-2';
+                secRel.classList.remove('hidden');
+                secFin.classList.add('hidden');
+            }
+            lucide.createIcons();
+        };
+
+        window.switchFinanceTab = function(tab) {
+            const btnDaily = document.getElementById('tab-daily');
+            const btnCustody = document.getElementById('tab-custody');
+            const viewDaily = document.getElementById('view-daily');
+            const viewCustody = document.getElementById('view-custody');
+
+            if (tab === 'daily') {
+                btnDaily.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold bg-white text-indigo-600 shadow-sm transition';
+                btnCustody.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
+                viewDaily.classList.remove('hidden');
+                viewCustody.classList.add('hidden');
+            } else {
+                btnCustody.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold bg-white text-indigo-600 shadow-sm transition';
+                btnDaily.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
+                viewCustody.classList.remove('hidden');
+                viewDaily.classList.add('hidden');
+            }
+        };
+
+        // ================= 帳本資料渲染 =================
+
+        window.renderAll = function() {
+            if (!currentUser) return;
+            calculateAndRenderSummaries();
+            renderTransactionsList();
+            renderCustodyList();
+            lucide.createIcons();
+        };
+
+        function calculateAndRenderSummaries() {
+            let totalCustodyIn = 0;
+            let totalCustodyOut = 0;
+
+            custodyRecords.forEach(item => {
+                const amt = parseFloat(item.amount) || 0;
+                if (item.type === 'deposit') totalCustodyIn += amt;
+                else if (item.type === 'allowance') totalCustodyOut += amt;
+            });
+
+            document.getElementById('custody-total-in').textContent = formatMoney(totalCustodyIn);
+            document.getElementById('custody-total-out').textContent = formatMoney(totalCustodyOut);
+            document.getElementById('custody-remaining').textContent = formatMoney(totalCustodyIn - totalCustodyOut);
+
+            const filterMonth = document.getElementById('filter-month').value;
+            let hazelIn = 0, hazelOut = 0, edwardIn = 0, edwardOut = 0;
+
+            transactions.forEach(tx => {
+                if (filterMonth && !tx.date.startsWith(filterMonth)) return;
+                const amt = parseFloat(tx.amount) || 0;
+                if (tx.owner === 'hazel') {
+                    if (tx.type === 'income') hazelIn += amt;
+                    else hazelOut += amt;
+                } else if (tx.owner === 'edward') {
+                    if (tx.type === 'income') edwardIn += amt;
+                    else edwardOut += amt;
+                }
+            });
+
+            document.getElementById('hazel-income').textContent = formatMoney(hazelIn, false);
+            document.getElementById('hazel-expense').textContent = formatMoney(hazelOut, false);
+            document.getElementById('hazel-net').textContent = formatMoney(hazelIn - hazelOut, false);
+
+            document.getElementById('edward-income').textContent = formatMoney(edwardIn, false);
+            document.getElementById('edward-expense').textContent = formatMoney(edwardOut, false);
+            document.getElementById('edward-net').textContent = formatMoney(edwardIn - edwardOut, false);
+        }
+
+        function renderTransactionsList() {
+            const container = document.getElementById('transactions-list');
+            const filterOwner = document.getElementById('filter-owner').value;
+            const filterType = document.getElementById('filter-type').value;
+            const filterCategory = document.getElementById('filter-category').value;
+            const filterMonth = document.getElementById('filter-month').value;
+
+            const filtered = transactions.filter(tx => {
+                if (filterOwner !== 'all' && tx.owner !== filterOwner) return false;
+                if (filterType !== 'all' && tx.type !== filterType) return false;
+                if (filterCategory !== 'all' && tx.category !== filterCategory) return false;
+                if (filterMonth && !tx.date.startsWith(filterMonth)) return false;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-10 text-center border border-slate-200/80">
+                        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="receipt" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-slate-600 font-medium">暫無符合條件的收支紀錄</p>
+                        <p class="text-xs text-slate-400 mt-1">點擊右上角「記一筆收支」開始記錄吧！</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(tx => {
+                const isExpense = tx.type === 'expense';
+                const isEdwardOwner = tx.owner === 'edward';
+                const canEdit = currentUser === 'edward' || tx.owner === currentUser;
+
+                const ownerBadge = isEdwardOwner
+                    ? `<span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">Edward</span>`
+                    : `<span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100">Hazel</span>`;
+
+                const amountHtml = isExpense
+                    ? `<span class="text-base sm:text-lg font-bold text-rose-600">-HK$ ${formatMoney(tx.amount)}</span>`
+                    : `<span class="text-base sm:text-lg font-bold text-emerald-600">+HK$ ${formatMoney(tx.amount)}</span>`;
+
+                const actionButtons = canEdit ? `
+                    <div class="flex items-center gap-1 ml-2 pl-2 border-l border-slate-100">
+                        <button onclick="editTransaction('${tx.id}')" title="編輯" class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
+                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="confirmDeleteTransaction('${tx.id}')" title="刪除" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                ` : `
+                    <div class="ml-2 pl-2 border-l border-slate-100 text-slate-300" title="僅供查閱">
+                        <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                    </div>
+                `;
+
+                return `
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition flex items-center justify-between gap-3">
+                        <div class="flex items-start sm:items-center gap-3.5 min-w-0">
+                            <div class="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center ${isExpense ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600'}">
+                                <i data-lucide="${isExpense ? 'arrow-up-right' : 'arrow-down-left'}" class="w-5 h-5"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2 mb-1">
+                                    ${ownerBadge}
+                                    <span class="font-bold text-slate-800 text-sm sm:text-base">${escapeHtml(tx.category)}</span>
+                                    <span class="text-xs text-slate-400">${tx.date}</span>
+                                </div>
+                                <p class="text-xs sm:text-sm text-slate-500 truncate">${tx.note ? escapeHtml(tx.note) : '無備註'}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center shrink-0">
+                            ${amountHtml}
+                            ${actionButtons}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderCustodyList() {
+            const container = document.getElementById('custody-list');
+            const isEdward = currentUser === 'edward';
+
+            if (custodyRecords.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-10 text-center border border-slate-200/80">
+                        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="landmark" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-slate-600 font-medium">暫無託管或零用錢撥款紀錄</p>
+                        <p class="text-xs text-slate-400 mt-1">${isEdward ? '點擊上方「存入託管金額」或「發放零用錢給 Hazel」新增紀錄。' : 'Edward 尚未新增託管資金紀錄。'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = custodyRecords.map(item => {
+                const isDeposit = item.type === 'deposit';
+                const badge = isDeposit
+                    ? `<span class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Hazel 存入託管</span>`
+                    : `<span class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">撥款零用錢給 Hazel</span>`;
+
+                const amountHtml = isDeposit
+                    ? `<span class="text-base sm:text-lg font-bold text-emerald-600">+HK$ ${formatMoney(item.amount)}</span>`
+                    : `<span class="text-base sm:text-lg font-bold text-amber-600">-HK$ ${formatMoney(item.amount)}</span>`;
+
+                const actionButtons = isEdward ? `
+                    <div class="flex items-center gap-1 ml-2 pl-2 border-l border-slate-100">
+                        <button onclick="editCustody('${item.id}')" title="編輯" class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
+                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="confirmDeleteCustody('${item.id}')" title="刪除" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                ` : `
+                    <div class="ml-2 pl-2 border-l border-slate-100 text-slate-300" title="僅供查閱">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                    </div>
+                `;
+
+                return `
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between gap-3">
+                        <div class="flex items-start sm:items-center gap-3.5 min-w-0">
+                            <div class="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center ${isDeposit ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}">
+                                <i data-lucide="${isDeposit ? 'piggy-bank' : 'hand-coins'}" class="w-5 h-5"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2 mb-1">
+                                    ${badge}
+                                    <span class="text-xs text-slate-400">${item.date}</span>
+                                </div>
+                                <p class="text-xs sm:text-sm text-slate-600 truncate">${item.note ? escapeHtml(item.note) : (isDeposit ? '交給 Edward 保管' : '每週零用錢撥款')}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center shrink-0">
+                            ${amountHtml}
+                            ${actionButtons}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ================= 日常收支表單與操作 =================
+
+        window.openTransactionModal = function() {
+            document.getElementById('tx-id').value = '';
+            document.getElementById('tx-modal-title').textContent = '記一筆收支';
+            document.getElementById('tx-amount').value = '';
+            document.getElementById('tx-note').value = '';
+            document.getElementById('tx-date').value = getTodayString();
+            document.getElementById('new-category-box').classList.add('hidden');
+
+            document.querySelector('input[name="tx-type"][value="expense"]').checked = true;
+            updateCategoryDropdown();
+
+            const edwardOption = document.getElementById('tx-owner-edward-option');
+            if (currentUser === 'hazel') {
+                document.querySelector('input[name="tx-owner"][value="hazel"]').checked = true;
+                edwardOption.classList.add('hidden');
+            } else {
+                edwardOption.classList.remove('hidden');
+                document.querySelector('input[name="tx-owner"][value="edward"]').checked = true;
+            }
+
+            document.getElementById('transaction-modal').classList.remove('hidden');
+            document.getElementById('transaction-modal').classList.add('flex');
+        };
+
+        window.closeTransactionModal = function() {
+            document.getElementById('transaction-modal').classList.add('hidden');
+            document.getElementById('transaction-modal').classList.remove('flex');
+        };
+
+        window.editTransaction = function(id) {
+            const tx = transactions.find(t => t.id === id);
+            if (!tx) return;
+            if (currentUser !== 'edward' && tx.owner !== currentUser) {
+                showToast('你沒有權限修改此紀錄', 'error');
+                return;
+            }
+
+            document.getElementById('tx-id').value = tx.id;
+            document.getElementById('tx-modal-title').textContent = '編輯收支紀錄';
+            document.getElementById('tx-amount').value = tx.amount;
+            document.getElementById('tx-date').value = tx.date;
+            document.getElementById('tx-note').value = tx.note || '';
+
+            const edwardOption = document.getElementById('tx-owner-edward-option');
+            if (currentUser === 'hazel') edwardOption.classList.add('hidden');
+            else edwardOption.classList.remove('hidden');
+
+            document.querySelector(`input[name="tx-owner"][value="${tx.owner}"]`).checked = true;
+            document.querySelector(`input[name="tx-type"][value="${tx.type}"]`).checked = true;
+            updateCategoryDropdown(tx.category);
+
+            document.getElementById('transaction-modal').classList.remove('hidden');
+            document.getElementById('transaction-modal').classList.add('flex');
+        };
+
+        document.getElementById('transaction-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const id = document.getElementById('tx-id').value;
+            const owner = currentUser === 'hazel' ? 'hazel' : document.querySelector('input[name="tx-owner"]:checked').value;
+            const type = document.querySelector('input[name="tx-type"]:checked').value;
+            const amount = parseFloat(document.getElementById('tx-amount').value);
+            const category = document.getElementById('tx-category').value;
+            const date = document.getElementById('tx-date').value;
+            const note = document.getElementById('tx-note').value.trim();
+
+            if (isNaN(amount) || amount <= 0) {
+                showToast('請輸入有效的金額', 'error');
+                return;
+            }
+
+            const recordData = { owner, type, amount, category, date, note, updatedAt: Date.now() };
+            closeTransactionModal();
+
+            if (db && firebaseUser) {
+                try {
+                    if (id) {
+                        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'transactions', id), recordData);
+                        showToast('收支紀錄已更新', 'success');
+                    } else {
+                        recordData.createdAt = Date.now();
+                        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'transactions'), recordData);
+                        showToast('已成功新增一筆紀錄', 'success');
+                    }
+                } catch (err) {
+                    showToast('儲存失敗，請檢查網路連線', 'error');
+                }
+            } else {
+                if (id) {
+                    const idx = transactions.findIndex(t => t.id === id);
+                    if (idx !== -1) transactions[idx] = { id, ...recordData };
+                } else {
+                    transactions.unshift({ id: 'local_' + Date.now(), createdAt: Date.now(), ...recordData });
+                }
+                saveLocalFallback();
+                renderAll();
+                showToast('已儲存紀錄', 'success');
+            }
+        });
+
+        window.confirmDeleteTransaction = function(id) {
+            const tx = transactions.find(t => t.id === id);
+            if (!tx) return;
+            if (currentUser !== 'edward' && tx.owner !== currentUser) {
+                showToast('你沒有權限刪除此紀錄', 'error');
+                return;
+            }
+
+            openConfirmModal('刪除收支紀錄', `確定要刪除「${tx.category} (HK$ ${tx.amount})」這筆紀錄嗎？`, async () => {
+                if (db && firebaseUser) {
+                    try {
+                        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'transactions', id));
+                        showToast('紀錄已刪除', 'success');
+                    } catch (err) { showToast('刪除失敗', 'error'); }
+                } else {
+                    transactions = transactions.filter(t => t.id !== id);
+                    saveLocalFallback();
+                    renderAll();
+                    showToast('紀錄已刪除', 'success');
+                }
+            });
+        };
+
+        // ================= 自訂分類管理 =================
+
+        window.updateCategoryDropdown = function(selectedVal = null) {
+            const type = document.querySelector('input[name="tx-type"]:checked').value;
+            const select = document.getElementById('tx-category');
+            const list = customCategories[type] || [];
+            const optionsList = [...list];
+            if (selectedVal && !optionsList.includes(selectedVal)) optionsList.push(selectedVal);
+
+            select.innerHTML = optionsList.map(cat =>
+                `<option value="${escapeHtml(cat)}" ${cat === selectedVal ? 'selected' : ''}>${escapeHtml(cat)}</option>`
+            ).join('');
+        };
+
+        function updateFilterCategoryDropdown() {
+            const select = document.getElementById('filter-category');
+            const currentVal = select.value;
+            const allCats = Array.from(new Set([...customCategories.expense, ...customCategories.income]));
+            select.innerHTML = `<option value="all">全部分類</option>` +
+                allCats.map(cat => `<option value="${escapeHtml(cat)}" ${cat === currentVal ? 'selected' : ''}>${escapeHtml(cat)}</option>`).join('');
+        }
+
+        window.toggleNewCategoryInput = function() {
+            const box = document.getElementById('new-category-box');
+            box.classList.toggle('hidden');
+            if (!box.classList.contains('hidden')) document.getElementById('new-category-name').focus();
+        };
+
+        window.addNewCategory = async function() {
+            const input = document.getElementById('new-category-name');
+            const newCat = input.value.trim();
+            if (!newCat) return;
+
+            const type = document.querySelector('input[name="tx-type"]:checked').value;
+            if (!customCategories[type].includes(newCat)) {
+                customCategories[type].push(newCat);
+                if (db && firebaseUser) {
+                    try {
+                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'categories'), customCategories);
+                    } catch (e) {}
+                } else {
+                    saveLocalFallback();
+                }
+            }
+
+            input.value = '';
+            document.getElementById('new-category-box').classList.add('hidden');
+            updateCategoryDropdown(newCat);
+            updateFilterCategoryDropdown();
+            showToast(`已新增分類「${newCat}」`, 'success');
+        };
+
+        // ================= 託管與零用錢管理 (僅限 Edward) =================
+
+        window.openCustodyModal = function(defaultType = 'deposit') {
+            if (currentUser !== 'edward') return;
+            document.getElementById('custody-id').value = '';
+            document.getElementById('custody-modal-title').textContent = defaultType === 'deposit' ? '存入託管資金' : '發放零用錢給 Hazel';
+            document.getElementById('custody-amount').value = '';
+            document.getElementById('custody-note').value = '';
+            document.getElementById('custody-date').value = getTodayString();
+            document.querySelector(`input[name="custody-type"][value="${defaultType}"]`).checked = true;
+            document.getElementById('custody-modal').classList.remove('hidden');
+            document.getElementById('custody-modal').classList.add('flex');
+        };
+
+        window.closeCustodyModal = function() {
+            document.getElementById('custody-modal').classList.add('hidden');
+            document.getElementById('custody-modal').classList.remove('flex');
+        };
+
+        window.editCustody = function(id) {
+            if (currentUser !== 'edward') return;
+            const item = custodyRecords.find(c => c.id === id);
+            if (!item) return;
+            document.getElementById('custody-id').value = item.id;
+            document.getElementById('custody-modal-title').textContent = '編輯託管資金紀錄';
+            document.getElementById('custody-amount').value = item.amount;
+            document.getElementById('custody-date').value = item.date;
+            document.getElementById('custody-note').value = item.note || '';
+            document.querySelector(`input[name="custody-type"][value="${item.type}"]`).checked = true;
+            document.getElementById('custody-modal').classList.remove('hidden');
+            document.getElementById('custody-modal').classList.add('flex');
+        };
+
+        document.getElementById('custody-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            if (currentUser !== 'edward') return;
+
+            const id = document.getElementById('custody-id').value;
+            const type = document.querySelector('input[name="custody-type"]:checked').value;
+            const amount = parseFloat(document.getElementById('custody-amount').value);
+            const date = document.getElementById('custody-date').value;
+            const note = document.getElementById('custody-note').value.trim();
+
+            if (isNaN(amount) || amount <= 0) {
+                showToast('請輸入有效的金額', 'error');
+                return;
+            }
+
+            const recordData = { type, amount, date, note, updatedAt: Date.now() };
+            closeCustodyModal();
+
+            if (db && firebaseUser) {
+                try {
+                    if (id) {
+                        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'custody', id), recordData);
+                        showToast('託管紀錄已更新', 'success');
+                    } else {
+                        recordData.createdAt = Date.now();
+                        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'custody'), recordData);
+                        showToast('託管資金紀錄已儲存', 'success');
+                    }
+                } catch (err) { showToast('儲存失敗，請檢查網路', 'error'); }
+            } else {
+                if (id) {
+                    const idx = custodyRecords.findIndex(c => c.id === id);
+                    if (idx !== -1) custodyRecords[idx] = { id, ...recordData };
+                } else {
+                    custodyRecords.unshift({ id: 'local_c_' + Date.now(), createdAt: Date.now(), ...recordData });
+                }
+                saveLocalFallback();
+                renderAll();
+                showToast('已儲存託管紀錄', 'success');
+            }
+        });
+
+        window.confirmDeleteCustody = function(id) {
+            if (currentUser !== 'edward') return;
+            const item = custodyRecords.find(c => c.id === id);
+            if (!item) return;
+
+            openConfirmModal('刪除託管紀錄', `確定要刪除這筆 HK$ ${item.amount} 的託管紀錄嗎？`, async () => {
+                if (db && firebaseUser) {
+                    try {
+                        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'custody', id));
+                        showToast('託管紀錄已刪除', 'success');
+                    } catch (err) { showToast('刪除失敗', 'error'); }
+                } else {
+                    custodyRecords = custodyRecords.filter(c => c.id !== id);
+                    saveLocalFallback();
+                    renderAll();
+                    showToast('託管紀錄已刪除', 'success');
+                }
+            });
+        };
+
+        // =========================================================================
+        // ==================== 療癒解壓館：原生音效合成引擎 ====================
+        // =========================================================================
+
+        let audioCtx = null;
+        let isSoundMuted = false;
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) audioCtx = new AudioContextClass();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        window.toggleSound = function() {
+            isSoundMuted = !isSoundMuted;
+            const icon = document.getElementById('sound-icon');
+            icon.setAttribute('data-lucide', isSoundMuted ? 'volume-x' : 'volume-2');
+            lucide.createIcons();
+            showToast(isSoundMuted ? '已關閉遊戲音效' : '已開啟遊戲音效', 'info');
+        };
+
+        function triggerHaptic(ms = 20) {
+            if (navigator.vibrate) {
+                try { navigator.vibrate(ms); } catch (e) {}
+            }
+        }
+
+        // 1. 木魚清脆木質共鳴音效
+        function playWoodfishSound() {
+            if (isSoundMuted) return;
+            const ctx = getAudioContext();
+            if (!ctx) return;
+
+            const now = ctx.currentTime;
+            // 主共鳴頻率
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(195, now + 0.085);
+
+            gain.gain.setValueAtTime(0.01, now);
+            gain.gain.linearRampToValueAtTime(0.65, now + 0.008);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+            // 泛音層次 (增加木頭質感)
+            const osc2 = ctx.createOscillator();
+            const gain2 = ctx.createGain();
+            osc2.type = 'triangle';
+            osc2.frequency.setValueAtTime(1040, now);
+            osc2.frequency.exponentialRampToValueAtTime(420, now + 0.045);
+
+            gain2.gain.setValueAtTime(0.25, now);
+            gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc2.connect(gain2);
+            gain2.connect(ctx.destination);
+
+            osc.start(now);
+            osc.stop(now + 0.17);
+            osc2.start(now);
+            osc2.stop(now + 0.07);
+        }
+
+        // 2. 泡泡紙破裂「啵」音效
+        function playBubblePopSound() {
+            if (isSoundMuted) return;
+            const ctx = getAudioContext();
+            if (!ctx) return;
+
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            // 隨機微調音高讓每顆泡泡聲音更真實
+            const baseFreq = 260 + Math.random() * 140;
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(baseFreq, now);
+            osc.frequency.exponentialRampToValueAtTime(baseFreq * 2.6, now + 0.045);
+
+            gain.gain.setValueAtTime(0.45, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(now);
+            osc.stop(now + 0.06);
+        }
+
+        // 3. 2048 合併柔和叮咚音效
+        function playMergeSound() {
+            if (isSoundMuted) return;
+            const ctx = getAudioContext();
+            if (!ctx) return;
+
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(587.33, now); // D5
+            osc.frequency.setValueAtTime(880, now + 0.05); // A5
+
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.19);
+        }
+
+        // 4. 呼吸引導階段切換提示音 (頌缽般柔和泛音)
+        function playBreathChime(freq = 432) {
+            if (isSoundMuted) return;
+            const ctx = getAudioContext();
+            if (!ctx) return;
+
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.15, now + 0.15);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.4);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 1.5);
+        }
+
+        // ================= 小遊戲切換器 =================
+
+        window.switchGame = function(gameName) {
+            const games = ['woodfish', 'bubble', '2048', 'breath'];
+            const activeStyles = {
+                'woodfish': 'p-3 rounded-2xl bg-amber-500 text-white shadow-md shadow-amber-200 font-bold text-sm flex flex-col items-center justify-center gap-1.5 transition',
+                'bubble': 'p-3 rounded-2xl bg-blue-600 text-white shadow-md shadow-blue-200 font-bold text-sm flex flex-col items-center justify-center gap-1.5 transition',
+                '2048': 'p-3 rounded-2xl bg-orange-500 text-white shadow-md shadow-orange-200 font-bold text-sm flex flex-col items-center justify-center gap-1.5 transition',
+                'breath': 'p-3 rounded-2xl bg-teal-600 text-white shadow-md shadow-teal-200 font-bold text-sm flex flex-col items-center justify-center gap-1.5 transition'
+            };
+            const inactiveStyle = 'p-3 rounded-2xl bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 font-bold text-sm flex flex-col items-center justify-center gap-1.5 transition';
+
+            games.forEach(g => {
+                const btn = document.getElementById(`game-btn-${g}`);
+                const view = document.getElementById(`game-view-${g}`);
+                if (g === gameName) {
+                    btn.className = activeStyles[g];
+                    view.classList.remove('hidden');
+                } else {
+                    btn.className = inactiveStyle;
+                    view.classList.add('hidden');
+                }
+            });
+
+            if (gameName !== 'breath') stopBreathing();
+        };
+
+        // ================= 遊戲 1：療癒敲木魚 =================
+
+        const PHRASES_MAP = {
+            merit: ['功德 +1'],
+            rich: ['暴富 +1', '財運 +1', '存款 +1'],
+            stress: ['煩惱 -1', '壓力 -1', '焦慮退散'],
+            love: ['甜蜜 +1', '幸福 +1', '好心情 +1'],
+            random: ['功德 +1', '暴富 +1', '煩惱 -1', '好運 +1', '平安 +1', '甜蜜 +1']
+        };
+
+        function renderMeritUI() {
+            const eScore = meritScores.edward || 0;
+            const hScore = meritScores.hazel || 0;
+            document.getElementById('merit-edward').textContent = eScore.toLocaleString();
+            document.getElementById('merit-hazel').textContent = hScore.toLocaleString();
+            document.getElementById('merit-total').textContent = (eScore + hScore).toLocaleString();
+        }
+
+        window.tapWoodfish = function(event) {
+            playWoodfishSound();
+            triggerHaptic(22);
+
+            // 木魚 Q 彈縮放動畫
+            const svg = document.getElementById('woodfish-svg');
+            svg.classList.remove('animate-fish-tap');
+            void svg.offsetWidth; // 觸發重繪
+            svg.classList.add('animate-fish-tap');
+
+            // 飄出祝福文字
+            const mode = document.getElementById('woodfish-phrase-mode').value;
+            const list = PHRASES_MAP[mode] || PHRASES_MAP.random;
+            const phrase = list[Math.floor(Math.random() * list.length)];
+
+            const stage = document.getElementById('woodfish-stage');
+            const floater = document.createElement('div');
+            floater.textContent = phrase;
+            floater.className = 'animate-float-text absolute font-extrabold text-amber-800 text-lg drop-shadow-sm select-none';
+
+            // 隨機左右微偏，避免文字重疊
+            const offsetX = (Math.random() - 0.5) * 80;
+            floater.style.left = `calc(50% + ${offsetX}px - 35px)`;
+            floater.style.top = '28%';
+            stage.appendChild(floater);
+            setTimeout(() => floater.remove(), 950);
+
+            // 更新功德分數
+            if (currentUser === 'edward' || currentUser === 'hazel') {
+                meritScores[currentUser] = (meritScores[currentUser] || 0) + 1;
+                renderMeritUI();
+
+                if (db && firebaseUser) {
+                    const meritDoc = doc(db, 'artifacts', appId, 'public', 'data', 'games', 'woodfish');
+                    updateDoc(meritDoc, { [currentUser]: increment(1) }).catch(() => {
+                        setDoc(meritDoc, meritScores).catch(() => {});
+                    });
+                } else {
+                    saveLocalFallback();
+                }
+            }
+        };
+
+        // ================= 遊戲 2：無限泡泡紙 =================
+
+        let totalPoppedBubbles = 0;
+
+        window.initBubbleWrap = function() {
+            const grid = document.getElementById('bubble-grid');
+            const count = 48; // 6x8 網格
+            grid.innerHTML = '';
+
+            for (let i = 0; i < count; i++) {
+                const bubble = document.createElement('button');
+                bubble.type = 'button';
+                bubble.dataset.popped = 'false';
+                bubble.className = 'bubble-unpopped aspect-square rounded-full w-full cursor-pointer focus:outline-none';
+                bubble.setAttribute('aria-label', '氣泡');
+
+                bubble.addEventListener('pointerdown', () => popSingleBubble(bubble));
+                bubble.addEventListener('pointerenter', (e) => {
+                    // 支援按住滑動連破
+                    if (e.buttons === 1) popSingleBubble(bubble);
+                });
+
+                grid.appendChild(bubble);
+            }
+        };
+
+        function popSingleBubble(el) {
+            if (el.dataset.popped === 'true') return;
+            el.dataset.popped = 'true';
+            el.className = 'bubble-popped aspect-square rounded-full w-full cursor-default focus:outline-none';
+
+            playBubblePopSound();
+            triggerHaptic(18);
+
+            totalPoppedBubbles++;
+            document.getElementById('bubble-pop-count').textContent = totalPoppedBubbles;
+        }
+
+        window.resetBubbleWrap = function() {
+            playMergeSound();
+            triggerHaptic(30);
+            initBubbleWrap();
+            showToast('已換上一張全新泡泡紙！', 'info');
+        };
+
+        // ================= 遊戲 3：極簡療癒 2048 =================
+
+        let board2048 = [];
+        let score2048 = 0;
+
+        const TILE_COLORS = {
+            0: 'bg-[#cdc1b4] text-transparent',
+            2: 'bg-[#eee4da] text-[#776e65]',
+            4: 'bg-[#ede0c8] text-[#776e65]',
+            8: 'bg-[#f2b179] text-white',
+            16: 'bg-[#f59563] text-white',
+            32: 'bg-[#f67c5f] text-white',
+            64: 'bg-[#f65e3b] text-white',
+            128: 'bg-[#edcf72] text-white text-xl',
+            256: 'bg-[#edcc61] text-white text-xl',
+            512: 'bg-[#edc850] text-white text-xl',
+            1024: 'bg-[#edc53f] text-white text-lg',
+            2048: 'bg-[#edc22e] text-white text-lg shadow-lg'
+        };
+
+        window.init2048 = function() {
+            board2048 = [
+                [0, 0, 0, 0],
+                [0, 0, 0, 0],
+                [0, 0, 0, 0],
+                [0, 0, 0, 0]
+            ];
+            score2048 = 0;
+            addRandomTile2048();
+            addRandomTile2048();
+            render2048();
+        };
+
+        function addRandomTile2048() {
+            const emptyCells = [];
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 4; c++) {
+                    if (board2048[r][c] === 0) emptyCells.push({ r, c });
+                }
+            }
+            if (emptyCells.length === 0) return;
+            const chosen = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+            board2048[chosen.r][chosen.c] = Math.random() < 0.9 ? 2 : 4;
+        }
+
+        function render2048() {
+            document.getElementById('score-2048').textContent = score2048;
+            const boardEl = document.getElementById('board-2048');
+            boardEl.innerHTML = '';
+
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 4; c++) {
+                    const val = board2048[r][c];
+                    const colorClass = TILE_COLORS[val] || 'bg-slate-900 text-white text-base';
+                    const cell = document.createElement('div');
+                    cell.className = `rounded-xl flex items-center justify-center font-extrabold text-2xl transition-all duration-150 ${colorClass}`;
+                    cell.textContent = val > 0 ? val : '';
+                    boardEl.appendChild(cell);
+                }
+            }
+        }
+
+        function slideRowLeft(row) {
+            let arr = row.filter(v => v !== 0);
+            let merged = false;
+            for (let i = 0; i < arr.length - 1; i++) {
+                if (arr[i] === arr[i + 1]) {
+                    arr[i] *= 2;
+                    score2048 += arr[i];
+                    arr[i + 1] = 0;
+                    merged = true;
+                }
+            }
+            arr = arr.filter(v => v !== 0);
+            while (arr.length < 4) arr.push(0);
+            return { newRow: arr, merged };
+        }
+
+        window.move2048 = function(direction) {
+            const oldBoard = JSON.stringify(board2048);
+            let anyMerged = false;
+
+            if (direction === 'left') {
+                for (let r = 0; r < 4; r++) {
+                    const res = slideRowLeft(board2048[r]);
+                    board2048[r] = res.newRow;
+                    if (res.merged) anyMerged = true;
+                }
+            } else if (direction === 'right') {
+                for (let r = 0; r < 4; r++) {
+                    const res = slideRowLeft([...board2048[r]].reverse());
+                    board2048[r] = res.newRow.reverse();
+                    if (res.merged) anyMerged = true;
+                }
+            } else if (direction === 'up') {
+                for (let c = 0; c < 4; c++) {
+                    const col = [board2048[0][c], board2048[1][c], board2048[2][c], board2048[3][c]];
+                    const res = slideRowLeft(col);
+                    for (let r = 0; r < 4; r++) board2048[r][c] = res.newRow[r];
+                    if (res.merged) anyMerged = true;
+                }
+            } else if (direction === 'down') {
+                for (let c = 0; c < 4; c++) {
+                    const col = [board2048[3][c], board2048[2][c], board2048[1][c], board2048[0][c]];
+                    const res = slideRowLeft(col);
+                    const rev = res.newRow.reverse();
+                    for (let r = 0; r < 4; r++) board2048[r][c] = rev[r];
+                    if (res.merged) anyMerged = true;
+                }
+            }
+
+            if (oldBoard !== JSON.stringify(board2048)) {
+                if (anyMerged) {
+                    playMergeSound();
+                    triggerHaptic(15);
+                }
+                addRandomTile2048();
+                render2048();
+            }
+        };
+
+        // 2048 觸控滑動與鍵盤監聽
+        let touchStartX = 0, touchStartY = 0;
+        const board2048El = document.getElementById('board-2048');
+        board2048El.addEventListener('touchstart', (e) => {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+
+        board2048El.addEventListener('touchend', (e) => {
+            if (!e.changedTouches.length) return;
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            const dy = e.changedTouches[0].clientY - touchStartY;
+            if (Math.max(Math.abs(dx), Math.abs(dy)) < 25) return;
+
+            if (Math.abs(dx) > Math.abs(dy)) {
+                move2048(dx > 0 ? 'right' : 'left');
+            } else {
+                move2048(dy > 0 ? 'down' : 'up');
+            }
+        }, { passive: true });
+
+        window.addEventListener('keydown', (e) => {
+            const view2048 = document.getElementById('game-view-2048');
+            const secRelax = document.getElementById('section-relax');
+            if (secRelax.classList.contains('hidden') || view2048.classList.contains('hidden')) return;
+
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                e.preventDefault();
+                if (e.key === 'ArrowUp') move2048('up');
+                if (e.key === 'ArrowDown') move2048('down');
+                if (e.key === 'ArrowLeft') move2048('left');
+                if (e.key === 'ArrowRight') move2048('right');
+            }
+        });
+
+        // ================= 遊戲 4：4-7-8 放鬆呼吸引導 =================
+
+        let breathInterval = null;
+        let isBreathing = false;
+
+        window.toggleBreathing = function() {
+            if (isBreathing) stopBreathing();
+            else startBreathing();
+        };
+
+        function startBreathing() {
+            isBreathing = true;
+            const btn = document.getElementById('breath-start-btn');
+            btn.innerHTML = `<i data-lucide="square" class="w-4 h-4"></i><span>停止引導</span>`;
+            btn.className = 'px-6 py-3 bg-rose-500 hover:bg-rose-600 text-white font-semibold rounded-xl shadow-md shadow-rose-200 transition flex items-center gap-2';
+            lucide.createIcons();
+
+            const phases = [
+                { name: '鼻子深吸氣', duration: 4, scale: 'scale(1.65)', freq: 432 },
+                { name: '輕輕屏住呼吸', duration: 7, scale: 'scale(1.65)', freq: 528 },
+                { name: '嘴巴緩慢吐氣', duration: 8, scale: 'scale(1)', freq: 396 }
+            ];
+
+            let phaseIdx = 0;
+            let remaining = phases[0].duration;
+
+            function applyPhase() {
+                const p = phases[phaseIdx];
+                const circle = document.getElementById('breath-circle');
+                document.getElementById('breath-phase-text').textContent = p.name;
+                document.getElementById('breath-timer-text').textContent = `${remaining}s`;
+
+                circle.style.transitionDuration = p.name === '輕輕屏住呼吸' ? '0.4s' : `${p.duration}s`;
+                circle.style.transform = p.scale;
+                playBreathChime(p.freq);
+            }
+
+            applyPhase();
+
+            breathInterval = setInterval(() => {
+                remaining--;
+                if (remaining <= 0) {
+                    phaseIdx = (phaseIdx + 1) % phases.length;
+                    remaining = phases[phaseIdx].duration;
+                    applyPhase();
+                } else {
+                    document.getElementById('breath-timer-text').textContent = `${remaining}s`;
+                }
+            }, 1000);
+        }
+
+        function stopBreathing() {
+            isBreathing = false;
+            if (breathInterval) {
+                clearInterval(breathInterval);
+                breathInterval = null;
+            }
+            const circle = document.getElementById('breath-circle');
+            if (circle) {
+                circle.style.transitionDuration = '0.5s';
+                circle.style.transform = 'scale(1)';
+                document.getElementById('breath-phase-text').textContent = '準備開始';
+                document.getElementById('breath-timer-text').textContent = '--';
+            }
+            const btn = document.getElementById('breath-start-btn');
+            if (btn) {
+                btn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i><span>開始呼吸引導</span>`;
+                btn.className = 'px-6 py-3 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-xl shadow-md shadow-teal-200 transition flex items-center gap-2';
+                lucide.createIcons();
+            }
+        }
+
+        // ================= 實用工具函式 =================
+
+        function formatMoney(num, showDecimals = true) {
+            const val = Number(num) || 0;
+            return val.toLocaleString('en-HK', {
+                minimumFractionDigits: showDecimals ? 2 : 0,
+                maximumFractionDigits: showDecimals ? 2 : 0
+            });
+        }
+
+        function getTodayString() {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'error' ? 'bg-rose-600' : (type === 'success' ? 'bg-slate-900' : 'bg-amber-600');
+            toast.className = `${bgClass} text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 transform transition-all duration-300 translate-y-0 opacity-100`;
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        let confirmCallback = null;
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        document.getElementById('confirm-cancel-btn').addEventListener('click', () => {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        });
+
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            if (confirmCallback) confirmCallback();
+            confirmCallback = null;
+        });
+
+        window.exportDataJSON = function() {
+            const data = {
+                exportDate: new Date().toISOString(),
+                custodyRecords,
+                transactions,
+                customCategories,
+                meritScores
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Edward_Hazel_帳本備份_${getTodayString()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('已匯出 JSON 備份檔案', 'success');
+        };
+
+        // 初始化啟動
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initFirebase();
+        });
+    </script>
+</body>
+</html>
