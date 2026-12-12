@@ -567,6 +567,10 @@
   <button type="button" data-game="mandala" class="relax-tab-btn px-3 py-1.5 rounded-xl text-sm font-medium bg-white border border-slate-200 hover:bg-amber-50">曼陀羅點點</button>
   <button type="button" data-game="rain" class="relax-tab-btn px-3 py-1.5 rounded-xl text-sm font-medium bg-white border border-slate-200 hover:bg-amber-50">放空鐘＋雨聲</button>
   <button type="button" data-game="sudoku" class="relax-tab-btn px-3 py-1.5 rounded-xl text-sm font-medium bg-white border border-slate-200 hover:bg-amber-50">療癒數獨</button>
+  <button type="button" data-game="magnet" class="relax-tab-btn px-3 py-1.5 rounded-xl text-sm font-medium bg-white border border-slate-200 hover:bg-amber-50">磁鐵吸珠</button>
+<button type="button" data-game="firework" class="relax-tab-btn px-3 py-1.5 rounded-xl text-sm font-medium bg-white border border-slate-200 hover:bg-amber-50">煙火星塵</button>
+<button type="button" data-game="marble" class="relax-tab-btn px-3 py-1.5 rounded-xl text-sm font-medium bg-white border border-slate-200 hover:bg-amber-50">彈珠軌道</button>
+
 </div>
 
 <div id="extra-relax-panels" class="space-y-4">
@@ -653,6 +657,38 @@
     <div id="sudoku-pad" class="grid grid-cols-10 gap-1.5 max-w-[380px] mx-auto mt-3"></div>
   </section>
 </div>
+  <!-- 7. 磁鐵 / 吸鐵石拼圖 -->
+  <section data-panel="magnet" class="relax-panel hidden bg-white rounded-2xl p-4 border border-slate-200">
+    <div class="flex items-center justify-between mb-2">
+      <div class="text-sm font-semibold">磁鐵吸珠（拖曳磁鐵吸附金屬珠）</div>
+      <div class="flex items-center gap-2">
+        <button type="button" id="magnet-shape-btn" onclick="RelaxGamesExtra.cycleMagnetShape()" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200">形狀：圓環</button>
+        <button type="button" onclick="RelaxGamesExtra.resetMagnet()" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200">打散重排</button>
+      </div>
+    </div>
+    <canvas id="canvas-magnet" class="w-full h-72 rounded-xl bg-slate-900 touch-none cursor-grab"></canvas>
+  </section>
+
+  <!-- 8. 煙火 / 星塵綻放 -->
+  <section data-panel="firework" class="relax-panel hidden bg-white rounded-2xl p-4 border border-slate-200">
+    <div class="flex items-center justify-between mb-2">
+      <div class="text-sm font-semibold">煙火星塵綻放（點一下升空、長按蓄力變大）</div>
+      <button type="button" onclick="RelaxGamesExtra.clearFireworks()" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200">清空夜空</button>
+    </div>
+    <canvas id="canvas-firework" class="w-full h-72 rounded-xl bg-[#050816] touch-none cursor-crosshair"></canvas>
+  </section>
+
+  <!-- 9. 多米諾骨牌 / 彈珠軌道 -->
+  <section data-panel="marble" class="relax-panel hidden bg-white rounded-2xl p-4 border border-slate-200">
+    <div class="flex items-center justify-between mb-2">
+      <div class="text-sm font-semibold">彈珠軌道（點擊畫布放斜坡擋板，看連鎖滾動）</div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="RelaxGamesExtra.dropMarble()" class="px-2.5 py-1 text-xs rounded-lg bg-emerald-100 text-emerald-800 font-medium">放一顆彈珠</button>
+        <button type="button" onclick="RelaxGamesExtra.clearMarbleBaffles()" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200">清除擋板</button>
+      </div>
+    </div>
+    <canvas id="canvas-marble" class="w-full h-72 rounded-xl bg-slate-950 touch-none cursor-crosshair"></canvas>
+  </section>
 
 
         </main>
@@ -2601,6 +2637,397 @@ const RelaxGamesExtra = (() => {
     if (st) st.textContent = done ? '完成數獨！太棒了' : '選取空格後輸入 1–9';
   };
 
+
+    // 共用低頻吸附 / 滾動音效
+  const playMagnetSnap = (strength = 1) => {
+    if (isMuted()) return;
+    ensureAudio().then((ctx) => {
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(165 + strength * 40, now);
+      osc.frequency.exponentialRampToValueAtTime(68, now + 0.09);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.14, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    }).catch(() => {});
+  };
+
+  const playFireworkBurst = (power = 1) => {
+    if (isMuted()) return;
+    ensureAudio().then((ctx) => {
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const dur = Math.min(0.42, 0.16 + power * 0.14);
+      const len = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(1800 + power * 900, now);
+      lp.frequency.exponentialRampToValueAtTime(260, now + dur);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(Math.min(0.26, 0.1 + power * 0.08), now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(lp).connect(gain).connect(ctx.destination);
+      src.start(now);
+      src.stop(now + dur + 0.02);
+    }).catch(() => {});
+  };
+
+  const playMarbleTick = (pitch = 540) => {
+    if (isMuted()) return;
+    ensureAudio().then((ctx) => {
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(pitch, now);
+      osc.frequency.exponentialRampToValueAtTime(pitch * 0.65, now + 0.05);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.06);
+    }).catch(() => {});
+  };
+
+  // 7. 磁鐵 / 吸鐵石拼圖
+  const magnetShapes = ['ring', 'heart', 'grid'];
+  const magnetShapeNames = { ring: '圓環', heart: '愛心', grid: '方陣' };
+  let magnetShapeIdx = 0;
+  let beads = [];
+  let magnetPos = { x: 180, y: 140 };
+  let magnetActive = false;
+  let lastSnapTime = 0;
+
+  const buildTargets = (w, h) => {
+    const cx = w / 2, cy = h / 2;
+    const shape = magnetShapes[magnetShapeIdx];
+    const count = 36;
+    const targets = [];
+    for (let i = 0; i < count; i++) {
+      if (shape === 'ring') {
+        const a = (Math.PI * 2 * i) / count;
+        const r = Math.min(w, h) * 0.3;
+        targets.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
+      } else if (shape === 'heart') {
+        const t = (Math.PI * 2 * i) / count;
+        const s = Math.min(w, h) * 0.052;
+        const hx = 16 * Math.pow(Math.sin(t), 3);
+        const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+        targets.push({ x: cx + hx * s, y: cy + hy * s + 6 });
+      } else {
+        const cols = 6, rows = 6;
+        const gx = (i % cols) - (cols - 1) / 2;
+        const gy = Math.floor(i / cols) - (rows - 1) / 2;
+        targets.push({ x: cx + gx * 34, y: cy + gy * 30 });
+      }
+    }
+    return targets;
+  };
+
+  const resetBeads = (w, h) => {
+    const targets = buildTargets(w, h);
+    beads = targets.map((tg) => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      vx: 0,
+      vy: 0,
+      tx: tg.x,
+      ty: tg.y,
+      snapped: false
+    }));
+  };
+
+  const initMagnet = () => {
+    const c = document.getElementById('canvas-magnet');
+    if (!c) return;
+    const initRect = c.getBoundingClientRect();
+    const w0 = initRect.width || 320, h0 = initRect.height || 280;
+    magnetPos = { x: w0 / 2, y: h0 / 2 };
+    if (!beads.length) resetBeads(w0, h0);
+
+    const updateBtn = () => {
+      const btn = document.getElementById('magnet-shape-btn');
+      if (btn) btn.textContent = `形狀：${magnetShapeNames[magnetShapes[magnetShapeIdx]]}`;
+    };
+    updateBtn();
+
+    c.onpointerdown = (e) => {
+      magnetActive = true;
+      magnetPos = getPos(c, e);
+      playMagnetSnap(0.6);
+    };
+    c.onpointermove = (e) => {
+      if (!magnetActive) return;
+      magnetPos = getPos(c, e);
+    };
+    const stopDrag = () => { magnetActive = false; };
+    c.onpointerup = stopDrag;
+    c.onpointercancel = stopDrag;
+
+    const loop = () => {
+      const { ctx, w, h } = fitCanvas(c);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, w, h);
+
+      const targets = buildTargets(w, h);
+      // 畫淡幾何底線提示
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.setLineDash([4, 4]);
+      targets.forEach((tg) => {
+        ctx.beginPath();
+        ctx.arc(tg.x, tg.y, 4, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      let snappedNow = false;
+      beads.forEach((b, idx) => {
+        const tg = targets[idx] || b;
+        // 磁鐵吸附阻尼 + 幾何形狀微弱歸位力
+        const dxM = magnetPos.x - b.x;
+        const dyM = magnetPos.y - b.y;
+        const distM = Math.hypot(dxM, dyM) || 1;
+        const pull = magnetActive && distM < 130 ? (1 - distM / 130) * 0.55 : 0.04;
+        b.vx += (dxM / distM) * pull + (tg.x - b.x) * 0.018;
+        b.vy += (dyM / distM) * pull + (tg.y - b.y) * 0.018;
+        b.vx *= 0.86;
+        b.vy *= 0.86;
+        b.x += b.vx;
+        b.y += b.vy;
+
+        const nearTarget = Math.hypot(tg.x - b.x, tg.y - b.y) < 10;
+        if (nearTarget && !b.snapped) {
+          b.snapped = true;
+          snappedNow = true;
+        } else if (!nearTarget) {
+          b.snapped = false;
+        }
+
+        ctx.fillStyle = b.snapped ? '#38bdf8' : '#cbd5e1';
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const now = Date.now();
+      if (snappedNow && now - lastSnapTime > 120) {
+        lastSnapTime = now;
+        playMagnetSnap(1.4);
+        vibrate(10);
+      }
+
+      // 畫吸鐵石本體
+      ctx.save();
+      ctx.translate(magnetPos.x, magnetPos.y);
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(0, 0, 16, 0.35, Math.PI - 0.35);
+      ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      rafId = requestAnimationFrame(loop);
+    };
+    loop();
+  };
+
+  // 8. 煙火 / 星塵綻放
+  let rockets = [], sparks = [], chargeStart = 0, chargePos = null;
+
+  const spawnBurst = (x, y, power) => {
+    const hue = Math.floor(Math.random() * 360);
+    const count = Math.floor(28 + power * 42);
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+      const speed = (1.6 + Math.random() * 3.8) * (0.7 + power * 0.65);
+      sparks.push({
+        x, y,
+        vx: Math.cos(ang) * speed,
+        vy: Math.sin(ang) * speed,
+        hue: (hue + (Math.random() - 0.5) * 35 + 360) % 360,
+        alpha: 1,
+        decay: 0.012 + Math.random() * 0.012
+      });
+    }
+    playFireworkBurst(power);
+  };
+
+  const initFirework = () => {
+    const c = document.getElementById('canvas-firework');
+    if (!c) return;
+    c.onpointerdown = (e) => {
+      chargeStart = Date.now();
+      chargePos = getPos(c, e);
+    };
+    const release = () => {
+      if (!chargePos) return;
+      const holdSec = Math.min(1.6, (Date.now() - chargeStart) / 1000);
+      const power = 0.5 + holdSec;
+      const rect = c.getBoundingClientRect();
+      rockets.push({
+        x: chargePos.x,
+        y: rect.height - 8,
+        targetY: Math.max(45, chargePos.y),
+        vy: -6.5 - power * 2.2,
+        power,
+        hue: Math.floor(Math.random() * 360)
+      });
+      chargePos = null;
+    };
+    c.onpointerup = release;
+    c.onpointercancel = release;
+
+    const loop = () => {
+      const { ctx, w, h } = fitCanvas(c);
+      ctx.fillStyle = 'rgba(5, 8, 22, 0.22)';
+      ctx.fillRect(0, 0, w, h);
+
+      // 長按蓄力星塵提示
+      if (chargePos) {
+        const p = Math.min(1.6, (Date.now() - chargeStart) / 1000);
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(chargePos.x, chargePos.y, 10 + p * 22, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      rockets = rockets.filter((rk) => {
+        rk.y += rk.vy;
+        rk.vy *= 0.985;
+        ctx.fillStyle = `hsl(${rk.hue}, 95%, 75%)`;
+        ctx.beginPath();
+        ctx.arc(rk.x, rk.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+        if (rk.y <= rk.targetY || rk.vy > -1.2) {
+          spawnBurst(rk.x, rk.y, rk.power);
+          return false;
+        }
+        return true;
+      });
+
+      sparks = sparks.filter((sp) => sp.alpha > 0.02);
+      sparks.forEach((sp) => {
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.vy += 0.045;
+        sp.vx *= 0.985;
+        sp.alpha -= sp.decay;
+        ctx.fillStyle = `hsla(${sp.hue}, 95%, 70%, ${sp.alpha})`;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      rafId = requestAnimationFrame(loop);
+    };
+    loop();
+  };
+
+  // 9. 多米諾骨牌 / 彈珠軌道
+  let baffles = [
+    { x1: 40, y1: 95, x2: 170, y2: 140 },
+    { x1: 310, y1: 165, x2: 140, y2: 215 }
+  ];
+  let marbles = [];
+  let lastMarbleTick = 0;
+
+  const spawnMarbleAt = (x, y) => {
+    marbles.push({ x, y, vx: (Math.random() - 0.5) * 1.4, vy: 1.5, r: 7, hue: 195 + Math.random() * 120 });
+  };
+
+  const initMarble = () => {
+    const c = document.getElementById('canvas-marble');
+    if (!c) return;
+    c.onpointerdown = (e) => {
+      const p = getPos(c, e);
+      // 放一塊微傾斜坡擋板，讓彈珠能連鎖往下滾
+      const dir = p.x < c.clientWidth / 2 ? 1 : -1;
+      baffles.push({ x1: p.x - 42, y1: p.y - 10 * dir, x2: p.x + 42, y2: p.y + 10 * dir });
+      if (baffles.length > 14) baffles.shift();
+      playMarbleTick(620);
+    };
+
+    const loop = () => {
+      const { ctx, w, h } = fitCanvas(c);
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, w, h);
+
+      // 畫斜坡擋板
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      baffles.forEach((bf) => {
+        ctx.beginPath();
+        ctx.moveTo(bf.x1, bf.y1);
+        ctx.lineTo(bf.x2, bf.y2);
+        ctx.stroke();
+      });
+
+      marbles = marbles.filter((m) => m.y < h + 20);
+      marbles.forEach((m) => {
+        m.vy += 0.22;
+        m.x += m.vx;
+        m.y += m.vy;
+
+        // 與線段擋板碰撞反彈
+        baffles.forEach((bf) => {
+          const dx = bf.x2 - bf.x1, dy = bf.y2 - bf.y1;
+          const lenSq = dx * dx + dy * dy || 1;
+          const t = Math.max(0, Math.min(1, ((m.x - bf.x1) * dx + (m.y - bf.y1) * dy) / lenSq));
+          const px = bf.x1 + t * dx, py = bf.y1 + t * dy;
+          const dist = Math.hypot(m.x - px, m.y - py);
+          if (dist < m.r + 3) {
+            const nx = (m.x - px) / (dist || 1);
+            const ny = (m.y - py) / (dist || 1);
+            m.x = px + nx * (m.r + 3.5);
+            m.y = py + ny * (m.r + 3.5);
+            const dot = m.vx * nx + m.vy * ny;
+            m.vx = (m.vx - 2 * dot * nx) * 0.78 + (dx / Math.sqrt(lenSq)) * 1.1;
+            m.vy = (m.vy - 2 * dot * ny) * 0.78;
+            const now = Date.now();
+            if (now - lastMarbleTick > 85) {
+              lastMarbleTick = now;
+              playMarbleTick(460 + Math.random() * 340);
+            }
+          }
+        });
+
+        if (m.x < m.r) { m.x = m.r; m.vx *= -0.7; }
+        if (m.x > w - m.r) { m.x = w - m.r; m.vx *= -0.7; }
+
+        ctx.fillStyle = `hsl(${m.hue}, 85%, 68%)`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      rafId = requestAnimationFrame(loop);
+    };
+    loop();
+  };
+
+
+
+
   return {
     mount(name) {
       this.unmountAll();
@@ -2616,6 +3043,10 @@ const RelaxGamesExtra = (() => {
       if (name === 'mandala') initMandala();
       if (name === 'rain') renderRainTime();
       if (name === 'sudoku') { if (!solution.length) generateSudoku('easy'); renderSudoku(); }
+      if (name === 'magnet') initMagnet();
+if (name === 'firework') initFirework();
+if (name === 'marble') initMarble();
+
     },
     unmountAll() {
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
@@ -2694,7 +3125,25 @@ const RelaxGamesExtra = (() => {
       userGrid[r][c] = solution[r][c];
       playGlassPing(1100);
       renderSudoku();
-    }
+    },
+    cycleMagnetShape() {
+  magnetShapeIdx = (magnetShapeIdx + 1) % magnetShapes.length;
+  const c = document.getElementById('canvas-magnet');
+  if (c) resetBeads(c.clientWidth || 320, c.clientHeight || 280);
+  initMagnet();
+},
+resetMagnet() {
+  const c = document.getElementById('canvas-magnet');
+  if (c) resetBeads(c.clientWidth || 320, c.clientHeight || 280);
+},
+clearFireworks() { rockets = []; sparks = []; },
+dropMarble() {
+  const c = document.getElementById('canvas-marble');
+  const w = c?.clientWidth || 320;
+  spawnMarbleAt(w * (0.25 + Math.random() * 0.5), 14);
+  playMarbleTick(720);
+},
+clearMarbleBaffles() { baffles = []; }
   };
 })();
 
