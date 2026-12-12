@@ -2943,24 +2943,45 @@ const RelaxGamesExtra = (() => {
   };
 
   // 9. 多米諾骨牌 / 彈珠軌道
-  let baffles = [
-    { x1: 40, y1: 95, x2: 170, y2: 140 },
-    { x1: 310, y1: 165, x2: 140, y2: 215 }
-  ];
+  let baffles = [];
+  let bafflesInitialized = false;
   let marbles = [];
   let lastMarbleTick = 0;
 
+  const seedDefaultBaffles = (w, h) => {
+    baffles = [
+      { x1: w * 0.1, y1: h * 0.32, x2: w * 0.52, y2: h * 0.48 },
+      { x1: w * 0.9, y1: h * 0.58, x2: w * 0.42, y2: h * 0.76 }
+    ];
+  };
+
   const spawnMarbleAt = (x, y) => {
-    marbles.push({ x, y, vx: (Math.random() - 0.5) * 1.4, vy: 1.5, r: 7, hue: 195 + Math.random() * 120 });
+    marbles.push({
+      x,
+      y,
+      vx: (Math.random() - 0.5) * 1.8,
+      vy: 2.2,
+      r: 8,
+      hue: 195 + Math.random() * 120
+    });
   };
 
   const initMarble = () => {
     const c = document.getElementById('canvas-marble');
     if (!c) return;
+    const rect = c.getBoundingClientRect();
+    const w0 = Math.max(260, rect.width || c.clientWidth || 320);
+    const h0 = Math.max(200, rect.height || c.clientHeight || 280);
+
+    if (!bafflesInitialized) {
+      seedDefaultBaffles(w0, h0);
+      bafflesInitialized = true;
+    }
+
     c.onpointerdown = (e) => {
       const p = getPos(c, e);
-      // 放一塊微傾斜坡擋板，讓彈珠能連鎖往下滾
-      const dir = p.x < c.clientWidth / 2 ? 1 : -1;
+      const cw = c.getBoundingClientRect().width || w0;
+      const dir = p.x < cw / 2 ? 1 : -1;
       baffles.push({ x1: p.x - 42, y1: p.y - 10 * dir, x2: p.x + 42, y2: p.y + 10 * dir });
       if (baffles.length > 14) baffles.shift();
       playMarbleTick(620);
@@ -2971,7 +2992,6 @@ const RelaxGamesExtra = (() => {
       ctx.fillStyle = '#020617';
       ctx.fillRect(0, 0, w, h);
 
-      // 畫斜坡擋板
       ctx.strokeStyle = '#fbbf24';
       ctx.lineWidth = 5;
       ctx.lineCap = 'round';
@@ -2982,13 +3002,12 @@ const RelaxGamesExtra = (() => {
         ctx.stroke();
       });
 
-      marbles = marbles.filter((m) => m.y < h + 20);
+      marbles = marbles.filter((m) => m.y < h + 24);
       marbles.forEach((m) => {
-        m.vy += 0.22;
+        m.vy += 0.24;
         m.x += m.vx;
         m.y += m.vy;
 
-        // 與線段擋板碰撞反彈
         baffles.forEach((bf) => {
           const dx = bf.x2 - bf.x1, dy = bf.y2 - bf.y1;
           const lenSq = dx * dx + dy * dy || 1;
@@ -3014,16 +3033,20 @@ const RelaxGamesExtra = (() => {
         if (m.x < m.r) { m.x = m.r; m.vx *= -0.7; }
         if (m.x > w - m.r) { m.x = w - m.r; m.vx *= -0.7; }
 
-        ctx.fillStyle = `hsl(${m.hue}, 85%, 68%)`;
+        ctx.fillStyle = `hsl(${m.hue}, 90%, 70%)`;
         ctx.beginPath();
         ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
         ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
       });
 
       rafId = requestAnimationFrame(loop);
     };
     loop();
   };
+
 
 
 
@@ -3137,13 +3160,18 @@ resetMagnet() {
   if (c) resetBeads(c.clientWidth || 320, c.clientHeight || 280);
 },
 clearFireworks() { rockets = []; sparks = []; },
-dropMarble() {
-  const c = document.getElementById('canvas-marble');
-  const w = c?.clientWidth || 320;
-  spawnMarbleAt(w * (0.25 + Math.random() * 0.5), 14);
-  playMarbleTick(720);
-},
-clearMarbleBaffles() { baffles = []; }
+    dropMarble() {
+      const c = document.getElementById('canvas-marble');
+      const w = Math.max(240, c?.getBoundingClientRect().width || c?.clientWidth || 320);
+      spawnMarbleAt(w * (0.25 + Math.random() * 0.5), 18);
+      playMarbleTick(720);
+    },
+    clearMarbleBaffles() {
+      baffles.length = 0;
+      bafflesInitialized = true;
+      playMarbleTick(360);
+    }
+
   };
 })();
 
