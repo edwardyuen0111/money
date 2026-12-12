@@ -559,6 +559,76 @@
                     </div>
                 </div>
             </section>
+            <div id="extra-relax-tabs" class="flex flex-wrap gap-2 mb-4">
+  <button type="button" data-game="shatter" class="relax-tab-btn px-3 py-1.5 rounded-xl text-sm font-medium bg-white border border-slate-200 hover:bg-amber-50">碎玻璃敲碎</button>
+  <button type="button" data-game="sand" class="relax-tab-btn px-3 py-1.5 rounded-xl text-sm font-medium bg-white border border-slate-200 hover:bg-amber-50">沙畫撥水</button>
+  <button type="button" data-game="mochi" class="relax-tab-btn px-3 py-1.5 rounded-xl text-sm font-medium bg-white border border-slate-200 hover:bg-amber-50">麻糬捏捏</button>
+  <button type="button" data-game="mandala" class="relax-tab-btn px-3 py-1.5 rounded-xl text-sm font-medium bg-white border border-slate-200 hover:bg-amber-50">曼陀羅點點</button>
+  <button type="button" data-game="rain" class="relax-tab-btn px-3 py-1.5 rounded-xl text-sm font-medium bg-white border border-slate-200 hover:bg-amber-50">放空鐘＋雨聲</button>
+</div>
+
+<div id="extra-relax-panels" class="space-y-4">
+  <!-- 1. 碎玻璃 / 磁磚敲碎 -->
+  <section data-panel="shatter" class="relax-panel hidden bg-white rounded-2xl p-4 border border-slate-200">
+    <div class="flex items-center justify-between mb-2">
+      <div class="text-sm font-semibold">碎玻璃敲碎（點擊或拖曳劃過）</div>
+      <div class="flex items-center gap-2">
+        <span id="shatter-count" class="text-xs text-slate-500">已敲碎：0</span>
+        <button type="button" onclick="RelaxGamesExtra.resetShatter()" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200">換一塊新玻璃</button>
+      </div>
+    </div>
+    <canvas id="canvas-shatter" class="w-full h-72 rounded-xl bg-slate-900 touch-none cursor-crosshair"></canvas>
+  </section>
+
+  <!-- 2. 沙畫 / 流體撥水 -->
+  <section data-panel="sand" class="relax-panel hidden bg-white rounded-2xl p-4 border border-slate-200">
+    <div class="flex items-center justify-between mb-2">
+      <div class="text-sm font-semibold">沙畫流體撥水</div>
+      <div class="flex items-center gap-2">
+        <button type="button" id="sand-mode-btn" onclick="RelaxGamesExtra.toggleSandMode()" class="px-2.5 py-1 text-xs rounded-lg bg-sky-100 text-sky-800">模式：水波紋</button>
+        <button type="button" onclick="RelaxGamesExtra.clearSand()" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200">一鍵清空</button>
+      </div>
+    </div>
+    <canvas id="canvas-sand" class="w-full h-72 rounded-xl bg-slate-950 touch-none"></canvas>
+  </section>
+
+  <!-- 3. 史萊姆 / 麻糬捏捏 -->
+  <section data-panel="mochi" class="relax-panel hidden bg-white rounded-2xl p-4 border border-slate-200">
+    <div class="flex items-center justify-between mb-2">
+      <div class="text-sm font-semibold">Q 彈麻糬捏捏（按住拉扯、放開回彈）</div>
+      <button type="button" onclick="RelaxGamesExtra.cycleMochiColor()" class="px-2.5 py-1 text-xs rounded-lg bg-rose-100 text-rose-800">換口味</button>
+    </div>
+    <canvas id="canvas-mochi" class="w-full h-72 rounded-xl bg-amber-50/70 touch-none"></canvas>
+  </section>
+
+  <!-- 4. 色彩漸層填色 / 曼陀羅點點 -->
+  <section data-panel="mandala" class="relax-panel hidden bg-white rounded-2xl p-4 border border-slate-200">
+    <div class="flex items-center justify-between mb-2">
+      <div class="text-sm font-semibold">曼陀羅對稱點點</div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="RelaxGamesExtra.nextMandalaPalette()" class="px-2.5 py-1 text-xs rounded-lg bg-violet-100 text-violet-800">換色票</button>
+        <button type="button" onclick="RelaxGamesExtra.clearMandala()" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200">清空畫布</button>
+      </div>
+    </div>
+    <canvas id="canvas-mandala" class="w-full h-72 rounded-xl bg-[#faf7f2] touch-none"></canvas>
+  </section>
+
+  <!-- 5. 倒數放空鐘 + 雨聲白噪音 -->
+  <section data-panel="rain" class="relax-panel hidden bg-white rounded-2xl p-5 border border-slate-200 text-center">
+    <div class="text-sm font-semibold mb-1">倒數放空鐘 ＋ 雨聲合成器</div>
+    <div id="rain-timer-display" class="text-4xl font-bold tracking-wider text-slate-800 my-3">05:00</div>
+    <div class="flex flex-wrap justify-center gap-2 mb-4">
+      <button type="button" onclick="RelaxGamesExtra.setTimer(180)" class="px-3 py-1.5 text-xs rounded-xl bg-slate-100">3 分鐘</button>
+      <button type="button" onclick="RelaxGamesExtra.setTimer(300)" class="px-3 py-1.5 text-xs rounded-xl bg-slate-100">5 分鐘</button>
+      <button type="button" onclick="RelaxGamesExtra.setTimer(600)" class="px-3 py-1.5 text-xs rounded-xl bg-slate-100">10 分鐘</button>
+      <button type="button" id="rain-toggle-btn" onclick="RelaxGamesExtra.toggleRainSession()" class="px-4 py-1.5 text-xs rounded-xl bg-emerald-600 text-white font-medium">開始雨聲放空</button>
+    </div>
+    <div class="max-w-xs mx-auto flex items-center gap-3 text-xs text-slate-500">
+      <span>音量</span>
+      <input type="range" min="0" max="1" step="0.05" value="0.35" oninput="RelaxGamesExtra.setRainVolume(this.value)" class="w-full">
+    </div>
+  </section>
+</div>
 
         </main>
     </div>
@@ -2035,6 +2105,360 @@
             lucide.createIcons();
             initFirebase();
         });
+        const RelaxGamesExtra = (() => {
+  let audioCtx = null;
+  let activeGame = null;
+  let rafId = null;
+
+  // 共用音效：清脆玻璃/敲擊聲
+  const ensureAudio = () => {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  };
+
+  const playGlassPing = (freq = 1800) => {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq + Math.random() * 900, now);
+    osc.frequency.exponentialRampToValueAtTime(420, now + 0.09);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.11);
+  };
+
+  const vibrate = (ms = 12) => {
+    if (navigator.vibrate) navigator.vibrate(ms);
+  };
+
+  const fitCanvas = (canvas) => {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w: rect.width, h: rect.height };
+  };
+
+  const getPos = (canvas, e) => {
+    const r = canvas.getBoundingClientRect();
+    const p = e.touches?.[0] || e.changedTouches?.[0] || e;
+    return { x: p.clientX - r.left, y: p.clientY - r.top };
+  };
+
+  // 1. 碎玻璃狀態
+  let shatterCount = Number(localStorage.getItem('relax_shatter_count') || 0);
+  let shards = [];
+  let cracks = [];
+  let shatterDown = false;
+
+  const initShatter = () => {
+    const c = document.getElementById('canvas-shatter');
+    if (!c) return;
+    const el = document.getElementById('shatter-count');
+    if (el) el.textContent = `已敲碎：${shatterCount}`;
+    const addCrack = (x, y) => {
+      playGlassPing(1500);
+      vibrate(10);
+      const branches = 6 + Math.floor(Math.random() * 5);
+      for (let i = 0; i < branches; i++) {
+        const ang = (Math.PI * 2 * i) / branches + (Math.random() - 0.5) * 0.4;
+        const len = 24 + Math.random() * 55;
+        cracks.push({ x1: x, y1: y, x2: x + Math.cos(ang) * len, y2: y + Math.sin(ang) * len, alpha: 0.9 });
+      }
+      for (let i = 0; i < 10; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const sp = 1.5 + Math.random() * 5;
+        shards.push({
+          x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 1.5,
+          rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3,
+          size: 5 + Math.random() * 9, life: 1,
+          hue: 195 + Math.random() * 35
+        });
+      }
+      shatterCount++;
+      localStorage.setItem('relax_shatter_count', String(shatterCount));
+      if (el) el.textContent = `已敲碎：${shatterCount}`;
+    };
+
+    c.onpointerdown = (e) => { shatterDown = true; const p = getPos(c, e); addCrack(p.x, p.y); };
+    c.onpointermove = (e) => { if (shatterDown && Math.random() < 0.35) { const p = getPos(c, e); addCrack(p.x, p.y); } };
+    window.addEventListener('pointerup', () => { shatterDown = false; }, { once: true });
+
+    const loop = () => {
+      const { ctx, w, h } = fitCanvas(c);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, w, h);
+      cracks.forEach((k) => {
+        ctx.strokeStyle = `rgba(224,242,254,${k.alpha})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(k.x1, k.y1); ctx.lineTo(k.x2, k.y2); ctx.stroke();
+        k.alpha *= 0.992;
+      });
+      shards = shards.filter((s) => s.life > 0.02);
+      shards.forEach((s) => {
+        s.x += s.vx; s.y += s.vy; s.vy += 0.18; s.rot += s.vr; s.life *= 0.96;
+        ctx.save();
+        ctx.translate(s.x, s.y); ctx.rotate(s.rot);
+        ctx.fillStyle = `hsla(${s.hue},90%,82%,${s.life})`;
+        ctx.beginPath(); ctx.moveTo(0, -s.size); ctx.lineTo(s.size * 0.7, s.size * 0.6); ctx.lineTo(-s.size * 0.8, s.size * 0.3); ctx.closePath();
+        ctx.fill(); ctx.restore();
+      });
+      rafId = requestAnimationFrame(loop);
+    };
+    loop();
+  };
+
+  // 2. 沙畫 / 流體撥水
+  let sandMode = 'ripple'; // 'ripple' | 'sand'
+  let ripples = [];
+  let sandParticles = [];
+  let sandDown = false;
+
+  const initSand = () => {
+    const c = document.getElementById('canvas-sand');
+    if (!c) return;
+    const spawn = (e) => {
+      const p = getPos(c, e);
+      if (sandMode === 'ripple') {
+        ripples.push({ x: p.x, y: p.y, r: 4, alpha: 0.85, hue: 190 + Math.random() * 40 });
+      } else {
+        for (let i = 0; i < 8; i++) {
+          sandParticles.push({
+            x: p.x + (Math.random() - 0.5) * 14,
+            y: p.y + (Math.random() - 0.5) * 14,
+            vx: (Math.random() - 0.5) * 2.5,
+            vy: Math.random() * 1.6 + 0.4,
+            hue: (Date.now() / 20) % 360
+          });
+        }
+      }
+    };
+    c.onpointerdown = (e) => { sandDown = true; spawn(e); };
+    c.onpointermove = (e) => { if (sandDown) spawn(e); };
+    window.addEventListener('pointerup', () => { sandDown = false; }, { once: true });
+
+    const loop = () => {
+      const { ctx, w, h } = fitCanvas(c);
+      ctx.fillStyle = sandMode === 'ripple' ? 'rgba(2,6,23,0.22)' : 'rgba(2,6,23,0.06)';
+      ctx.fillRect(0, 0, w, h);
+      ripples = ripples.filter((rp) => rp.alpha > 0.02);
+      ripples.forEach((rp) => {
+        rp.r += 2.2; rp.alpha *= 0.965;
+        ctx.strokeStyle = `hsla(${rp.hue},85%,70%,${rp.alpha})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); ctx.stroke();
+      });
+      sandParticles.forEach((sp) => {
+        sp.x += sp.vx; sp.y += sp.vy; sp.vx *= 0.98;
+        if (sp.y > h) sp.y = h - 1;
+        ctx.fillStyle = `hsl(${sp.hue},75%,68%)`;
+        ctx.fillRect(sp.x, sp.y, 3, 3);
+      });
+      if (sandParticles.length > 900) sandParticles.splice(0, sandParticles.length - 900);
+      rafId = requestAnimationFrame(loop);
+    };
+    loop();
+  };
+
+  // 3. 麻糬捏捏
+  const mochiColors = ['#fbcfe8', '#bbf7d0', '#fef08a', '#ddd6fe'];
+  let mochiIdx = 0;
+  let mochiDrag = false;
+  let stretchX = 0, stretchY = 0, velX = 0, velY = 0, anchor = { x: 0, y: 0 };
+
+  const initMochi = () => {
+    const c = document.getElementById('canvas-mochi');
+    if (!c) return;
+    c.onpointerdown = (e) => { mochiDrag = true; anchor = getPos(c, e); vibrate(10); };
+    c.onpointermove = (e) => {
+      if (!mochiDrag) return;
+      const p = getPos(c, e);
+      stretchX = Math.max(-75, Math.min(75, p.x - anchor.x));
+      stretchY = Math.max(-75, Math.min(75, p.y - anchor.y));
+    };
+    const release = () => {
+      if (!mochiDrag) return;
+      mochiDrag = false;
+      velX = -stretchX * 0.22;
+      velY = -stretchY * 0.22;
+      playGlassPing(520);
+      vibrate(18);
+    };
+    c.onpointerup = release;
+    c.onpointercancel = release;
+
+    const loop = () => {
+      const { ctx, w, h } = fitCanvas(c);
+      ctx.clearRect(0, 0, w, h);
+      if (!mochiDrag) {
+        const k = 0.14, damp = 0.82;
+        velX = (velX - stretchX * k) * damp;
+        velY = (velY - stretchY * k) * damp;
+        stretchX += velX;
+        stretchY += velY;
+      }
+      const cx = w / 2 + stretchX * 0.65;
+      const cy = h / 2 + stretchY * 0.65;
+      const rx = Math.max(42, 74 + Math.abs(stretchX) * 0.45 - Math.abs(stretchY) * 0.25);
+      const ry = Math.max(42, 66 + Math.abs(stretchY) * 0.45 - Math.abs(stretchX) * 0.25);
+      ctx.fillStyle = mochiColors[mochiIdx];
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(cx - rx * 0.28, cy - ry * 0.3, rx * 0.22, ry * 0.14, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      rafId = requestAnimationFrame(loop);
+    };
+    loop();
+  };
+
+  // 4. 曼陀羅點點
+  const palettes = [
+    ['#f59e0b', '#fb7185', '#38bdf8', '#a78bfa'],
+    ['#10b981', '#14b8a6', '#84cc16', '#fde047'],
+    ['#ec4899', '#f472b6', '#c084fc', '#93c5fd']
+  ];
+  let paletteIdx = 0;
+  let mandalaStrokes = [];
+
+  const initMandala = () => {
+    const c = document.getElementById('canvas-mandala');
+    if (!c) return;
+    const drawAll = () => {
+      const { ctx, w, h } = fitCanvas(c);
+      ctx.clearRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2;
+      const sym = 10;
+      mandalaStrokes.forEach((pt) => {
+        const dx = pt.x - cx, dy = pt.y - cy;
+        const dist = Math.hypot(dx, dy);
+        const baseAng = Math.atan2(dy, dx);
+        ctx.fillStyle = pt.color;
+        for (let i = 0; i < sym; i++) {
+          const a = baseAng + (Math.PI * 2 * i) / sym;
+          ctx.beginPath();
+          ctx.arc(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist, pt.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    };
+    c.onpointerdown = (e) => {
+      const p = getPos(c, e);
+      const pal = palettes[paletteIdx];
+      mandalaStrokes.push({
+        x: p.x, y: p.y,
+        r: 4 + Math.random() * 6,
+        color: pal[mandalaStrokes.length % pal.length]
+      });
+      playGlassPing(780);
+      drawAll();
+    };
+    drawAll();
+  };
+
+  // 5. 倒數放空鐘 + 雨聲白噪音
+  let rainSec = 300, rainInterval = null, rainNodes = null, rainVol = 0.35;
+
+  const renderRainTime = () => {
+    const el = document.getElementById('rain-timer-display');
+    if (!el) return;
+    const m = String(Math.floor(rainSec / 60)).padStart(2, '0');
+    const s = String(rainSec % 60).padStart(2, '0');
+    el.textContent = `${m}:${s}`;
+  };
+
+  const startRainAudio = () => {
+    const ctx = ensureAudio();
+    if (!ctx || rainNodes) return;
+    const bufferSize = ctx.sampleRate * 2;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer; src.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass'; filter.frequency.value = 950; filter.Q.value = 0.6;
+    const gain = ctx.createGain();
+    gain.gain.value = rainVol;
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start();
+    rainNodes = { src, gain };
+  };
+
+  const stopRainAudio = () => {
+    if (!rainNodes) return;
+    try { rainNodes.src.stop(); } catch (_) {}
+    rainNodes = null;
+  };
+
+  return {
+    mount(name) {
+      this.unmountAll();
+      activeGame = name;
+      document.querySelectorAll('.relax-panel').forEach((p) => {
+        p.classList.toggle('hidden', p.dataset.panel !== name);
+      });
+      document.querySelectorAll('.relax-tab-btn').forEach((b) => {
+        const on = b.dataset.game === name;
+        b.classList.toggle('bg-amber-500', on);
+        b.classList.toggle('text-white', on);
+      });
+      if (name === 'shatter') initShatter();
+      if (name === 'sand') initSand();
+      if (name === 'mochi') initMochi();
+      if (name === 'mandala') initMandala();
+      if (name === 'rain') renderRainTime();
+    },
+    unmountAll() {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      activeGame = null;
+    },
+    resetShatter() { cracks = []; shards = []; },
+    toggleSandMode() {
+      sandMode = sandMode === 'ripple' ? 'sand' : 'ripple';
+      const btn = document.getElementById('sand-mode-btn');
+      if (btn) btn.textContent = sandMode === 'ripple' ? '模式：水波紋' : '模式：彩沙流';
+    },
+    clearSand() { ripples = []; sandParticles = []; },
+    cycleMochiColor() { mochiIdx = (mochiIdx + 1) % mochiColors.length; },
+    nextMandalaPalette() { paletteIdx = (paletteIdx + 1) % palettes.length; initMandala(); },
+    clearMandala() { mandalaStrokes = []; initMandala(); },
+    setTimer(sec) { rainSec = sec; renderRainTime(); },
+    setRainVolume(v) { rainVol = Number(v); if (rainNodes) rainNodes.gain.gain.value = rainVol; },
+    toggleRainSession() {
+      const btn = document.getElementById('rain-toggle-btn');
+      if (rainInterval) {
+        clearInterval(rainInterval); rainInterval = null; stopRainAudio();
+        if (btn) btn.textContent = '開始雨聲放空';
+      } else {
+        startRainAudio();
+        if (btn) btn.textContent = '暫停';
+        rainInterval = setInterval(() => {
+          if (rainSec > 0) { rainSec--; renderRainTime(); }
+          else { this.toggleRainSession(); playGlassPing(660); }
+        }, 1000);
+      }
+    }
+  };
+})();
+
+document.querySelectorAll('.relax-tab-btn').forEach((btn) => {
+  btn.addEventListener('click', () => RelaxGamesExtra.mount(btn.dataset.game));
+});
+
     </script>
 </body>
 </html>
